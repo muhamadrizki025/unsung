@@ -1,0 +1,27 @@
+{
+  "name": "unsung-ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode harness --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "build:harness": "vite build --mode harness --outDir ../../.harness-dist",
+    "preview:harness": "vite preview --mode harness --outDir ../../.harness-dist --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@forge/bridge": "^7.4.0",
+    "d3-force": "^3.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/d3-force": "^3.0.10",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0"
+  }
+}

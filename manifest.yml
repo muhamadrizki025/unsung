@@ -1,0 +1,251 @@
+app:
+  id: ari:cloud:ecosystem::app/e8cb65e3-a25f-4a8e-b05f-3eedf771aa3b
+  runtime:
+    name: nodejs22.x
+    memoryMB: 512
+  description: Unsung finds the help that never becomes a ticket (unblocking,
+    answering, fixing docs you don't own, helping new joiners) and credits it
+    with receipts.
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+modules:
+  jira:globalPage:
+    - key: unsung-home
+      title: Unsung
+      icon: resource:main;icon.svg
+      resource: main
+      resolver:
+        function: resolver
+      layout: basic
+  jira:issuePanel:
+    - key: unsung-issue-panel
+      title: Who helped here
+      icon: resource:main;icon.svg
+      resource: main
+      resolver:
+        function: resolver
+      viewportSize: medium
+  jira:adminPage:
+    - key: unsung-admin
+      title: Unsung settings
+      resource: main
+      resolver:
+        function: resolver
+      useAsConfig: true
+  jira:personalSettingsPage:
+    - key: unsung-privacy
+      title: Unsung privacy
+      resource: main
+      resolver:
+        function: resolver
+
+  trigger:
+    - key: jira-activity
+      function: jira-event
+      events:
+        - avi:jira:commented:issue
+        - avi:jira:updated:issue
+    - key: confluence-activity
+      function: confluence-event
+      events:
+        - avi:confluence:updated:page
+        - avi:confluence:created:comment
+  scheduledTrigger:
+    - key: nightly-refresh
+      function: nightly
+      interval: day
+  consumer:
+    - key: scan-consumer
+      queue: unsung-scan
+      resolver:
+        function: scan-worker
+        method: run
+  sql:
+    - key: main
+      engine: mysql
+
+  rovo:agent:
+    - key: unsung-agent
+      name: Unsung
+      description: Credits the help people give each other in Jira and Confluence
+        (unblocking, answering questions, improving docs they don't own),
+        always with linked receipts. Drafts thank-yous and self-reviews, and
+        never posts or saves without your yes.
+      icon: resource:main;icon.svg
+      prompt: resource:prompts;agent.md
+      conversationStarters:
+        - Who helped me most this month, and how?
+        - Draft my self-review from the help I gave this quarter
+        - Who's the go-to person for unblocking PAY work?
+        - Thank everyone who helped on this issue
+      actions:
+        - get-help-given
+        - get-help-received
+        - find-go-to-helpers
+        - draft-thank-you
+        - draft-self-review
+  action:
+    - key: get-help-given
+      name: Get help given
+      function: action-help-given
+      actionVerb: GET
+      description: Read-only. Help a person gave others (unblocked, answered,
+        improved a page they don't own) as receipts with receiptId, link and
+        quoted evidence; cite only these. Defaults to the current user. Says if
+        data is live or sample.
+      inputs:
+        accountId:
+          title: Atlassian account ID
+          type: string
+          required: false
+          description: Whose help to list. Leave empty for the current user.
+        window:
+          title: Time window
+          type: string
+          required: false
+          description: "One of: sprint (14 days), month (30 days), quarter (90 days).
+            Default sprint."
+    - key: get-help-received
+      name: Get help received
+      function: action-help-received
+      actionVerb: GET
+      description: Read-only. Lists who helped a person and how, as receipts with
+        links and quoted evidence, plus a per-helper count. Use for "who helped
+        me". Defaults to the current user.
+      inputs:
+        accountId:
+          title: Atlassian account ID
+          type: string
+          required: false
+          description: Whose received help to list. Leave empty for the current user.
+        window:
+          title: Time window
+          type: string
+          required: false
+          description: "One of: sprint, month, quarter. Default sprint."
+    - key: find-go-to-helpers
+      name: Find go-to helpers
+      function: action-go-to-helpers
+      actionVerb: GET
+      description: Read-only. Finds the people who most often help others on a
+        topic word, Jira project key or Confluence space key, with up to two
+        receipts each as examples. Never ranks anyone as unhelpful.
+      inputs:
+        topic:
+          title: Topic
+          type: string
+          required: true
+          description: A topic word (e.g. refunds), a Jira project key (e.g. PAY) or a
+            space key.
+        window:
+          title: Time window
+          type: string
+          required: false
+          description: "One of: sprint, month, quarter. Default quarter."
+    - key: draft-thank-you
+      name: Draft a thank-you
+      function: action-draft-thanks
+      actionVerb: CREATE
+      description: Two-step. Without confirm it only previews a thank-you per
+        helper on a Jira issue, with the receipts behind it. After the user says
+        yes, call again with helperAccountId and confirm=true to post it as
+        their comment.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: The Jira issue key, e.g. PAY-212. Defaults to the issue in context.
+        helperAccountId:
+          title: Helper account ID
+          type: string
+          required: false
+          description: Who to thank (only when posting).
+        note:
+          title: Personal note
+          type: string
+          required: false
+          description: Optional sentence to add to the thank-you.
+        confirm:
+          title: Confirm posting
+          type: boolean
+          required: false
+          description: Set true only after the user explicitly approved the preview.
+    - key: draft-self-review
+      name: Draft my self-review
+      function: action-self-review
+      actionVerb: CREATE
+      description: Two-step. Without confirm it returns a self-review draft built
+        only from the user's receipts, a link on every line. Only if the user
+        asks to save it, call again with confirm=true for a private Confluence
+        draft.
+      inputs:
+        window:
+          title: Time window
+          type: string
+          required: false
+          description: "One of: sprint, month, quarter. Default quarter is best for
+            reviews."
+        confirm:
+          title: Save as Confluence draft
+          type: boolean
+          required: false
+          description: Set true only after the user asked to save the draft.
+  rovo:mcp:
+    - key: unsung-mcp
+      name: Unsung
+      tools:
+        - get-help-given
+        - get-help-received
+        - find-go-to-helpers
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: scan-worker
+      handler: index.scanWorker
+      timeoutSeconds: 900
+    - key: jira-event
+      handler: index.onJiraEvent
+    - key: confluence-event
+      handler: index.onConfluenceEvent
+    - key: nightly
+      handler: index.nightly
+    - key: action-help-given
+      handler: index.actionHelpGiven
+    - key: action-help-received
+      handler: index.actionHelpReceived
+    - key: action-go-to-helpers
+      handler: index.actionGoToHelpers
+    - key: action-draft-thanks
+      handler: index.actionDraftThanks
+    - key: action-self-review
+      handler: index.actionSelfReview
+
+resources:
+  - key: main
+    path: static/main/dist
+  - key: prompts
+    path: prompts
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - write:jira-work
+    - read:confluence-content.summary
+    - read:page:confluence
+    - read:comment:confluence
+    - read:space:confluence
+    - write:page:confluence
+    - manage:jira-project
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - storage:app
+  content:
+    styles:
+      - unsafe-inline

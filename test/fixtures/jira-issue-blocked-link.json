@@ -1,0 +1,80 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "10457",
+  "self": "https://acme.atlassian.net/rest/api/3/issue/10457",
+  "key": "OPS-17",
+  "fields": {
+    "summary": "Quarter-close export fails for EMEA entities",
+    "created": "2026-11-20T09:12:44.512+0700",
+    "resolutiondate": null,
+    "project": { "key": "OPS", "name": "Finance Ops" },
+    "reporter": { "accountId": "557058:aa11", "displayName": "Ravi Menon", "accountType": "atlassian" },
+    "assignee": { "accountId": "557058:bb22", "displayName": "Sofia Lindqvist", "accountType": "atlassian" },
+    "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } },
+    "comment": {
+      "comments": [
+        {
+          "id": "20001",
+          "author": { "accountId": "557058:bb22", "displayName": "Sofia Lindqvist", "accountType": "atlassian" },
+          "created": "2026-11-21T10:00:00.000+0700",
+          "body": { "type": "doc", "version": 1, "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "Blocked by DATA-301: the EMEA ledger view is missing the entity column." } ] } ] }
+        },
+        {
+          "id": "20002",
+          "author": { "accountId": "557058:ff99", "displayName": "Automation for Jira", "accountType": "app" },
+          "created": "2026-11-21T10:01:00.000+0700",
+          "body": { "type": "doc", "version": 1, "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "Thanks! Your request has been routed to Data Platform." } ] } ] }
+        },
+        {
+          "id": "20003",
+          "author": { "accountId": "557058:cc33", "displayName": "Kwame Mensah", "accountType": "atlassian" },
+          "created": "2026-11-22T08:30:00.000+0700",
+          "body": { "type": "doc", "version": 1, "content": [
+            { "type": "paragraph", "content": [
+              { "type": "mention", "attrs": { "id": "557058:bb22", "text": "@Sofia Lindqvist" } },
+              { "type": "text", "text": " I added the entity column to the ledger view and backfilled Q3. You can run the export against " },
+              { "type": "text", "text": "ledger_v2_emea", "marks": [ { "type": "code" } ] },
+              { "type": "text", "text": " now." }
+            ] },
+            { "type": "codeBlock", "attrs": { "language": "sql" }, "content": [ { "type": "text", "text": "select entity, sum(amount) from ledger_v2_emea group by 1;" } ] }
+          ] }
+        },
+        {
+          "id": "20004",
+          "author": { "accountId": "557058:bb22", "displayName": "Sofia Lindqvist", "accountType": "atlassian" },
+          "created": "2026-11-22T11:05:00.000+0700",
+          "body": { "type": "doc", "version": 1, "content": [ { "type": "paragraph", "content": [
+            { "type": "text", "text": "Export ran clean. Terima kasih " },
+            { "type": "mention", "attrs": { "id": "557058:cc33", "text": "@Kwame Mensah" } },
+            { "type": "text", "text": " " },
+            { "type": "emoji", "attrs": { "shortName": ":pray:", "text": "🙏" } }
+          ] } ] }
+        }
+      ],
+      "maxResults": 4, "total": 4, "startAt": 0
+    }
+  },
+  "changelog": {
+    "startAt": 0, "maxResults": 3, "total": 3,
+    "histories": [
+      {
+        "id": "30001",
+        "author": { "accountId": "557058:bb22", "displayName": "Sofia Lindqvist", "accountType": "atlassian" },
+        "created": "2026-11-21T09:58:00.000+0700",
+        "items": [ { "field": "Link", "fieldtype": "jira", "from": null, "fromString": null, "to": "DATA-301", "toString": "This issue is blocked by DATA-301" } ]
+      },
+      {
+        "id": "30002",
+        "author": { "accountId": "557058:cc33", "displayName": "Kwame Mensah", "accountType": "atlassian" },
+        "created": "2026-11-22T09:10:00.000+0700",
+        "items": [ { "field": "Link", "fieldtype": "jira", "from": "DATA-301", "fromString": "This issue is blocked by DATA-301", "to": null, "toString": null } ]
+      },
+      {
+        "id": "30003",
+        "author": { "accountId": "557058:bb22", "displayName": "Sofia Lindqvist", "accountType": "atlassian" },
+        "created": "2026-11-22T11:06:00.000+0700",
+        "items": [ { "field": "resolution", "fieldtype": "jira", "from": null, "fromString": null, "to": "10000", "toString": "Done" } ]
+      }
+    ]
+  }
+}

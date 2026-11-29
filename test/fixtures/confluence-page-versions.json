@@ -1,0 +1,18 @@
+{
+  "page": { "id": "65537", "title": "Expense policy: travel", "spaceId": "98306", "authorId": "u-fin-owner", "ownerId": "u-fin-owner", "createdAt": "2026-08-01T02:00:00.000Z", "_links": { "webui": "/spaces/FIN/pages/65537/Expense+policy+travel" } },
+  "versions": [
+    { "number": 1, "authorId": "u-fin-owner", "createdAt": "2026-08-01T02:00:00.000Z", "message": "", "minorEdit": false },
+    { "number": 2, "authorId": "u-helper", "createdAt": "2026-11-18T03:00:00.000Z", "message": "Fix per diem table for 2027 rates", "minorEdit": false },
+    { "number": 3, "authorId": "u-helper", "createdAt": "2026-11-18T03:20:00.000Z", "message": "", "minorEdit": true },
+    { "number": 4, "authorId": "u-typo", "createdAt": "2026-11-19T05:00:00.000Z", "message": "typo", "minorEdit": true }
+  ],
+  "bodies": {
+    "1": "<h2>Per diem</h2><p>Per diem is 50 USD for all countries.</p><p>Submit receipts within 30 days.</p>",
+    "2": "<h2>Per diem</h2><p>From January 2027 per diem follows the country table below. Indonesia 45 USD, Singapore 80 USD, Germany 70 USD, United States 75 USD.</p><p>Hotel nights are reimbursed separately and need a folio, not a card slip.</p><p>Submit receipts within 30 days.</p>",
+    "3": "<h2>Per diem</h2><p>From January 2027 per diem follows the country table below. Indonesia 45 USD, Singapore 80 USD, Germany 70 USD, United States 75 USD, Japan 85 USD.</p><p>Hotel nights are reimbursed separately and need a folio, not a card slip.</p><p>Submit receipts within 30 days.</p>",
+    "4": "<h2>Per diem</h2><p>From January 2027 per diem follows the country table below. Indonesia 45 USD, Singapore 80 USD, Germany 70 USD, United States 75 USD, Japan 85 USD.</p><p>Hotel nights are reimbursed separately and need a hotel folio, not a card slip.</p><p>Submit receipts within 30 days.</p>"
+  },
+  "comments": [
+    { "id": "c1", "version": { "authorId": "u-fin-owner", "createdAt": "2026-11-18T08:00:00.000Z" }, "body": { "storage": { "value": "<p>Thank you <ac:link><ri:user ri:account-id=\"u-helper\" /></ac:link> for bringing this up to date!</p>" } } }
+  ]
+}

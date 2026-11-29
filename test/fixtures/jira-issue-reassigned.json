@@ -1,0 +1,27 @@
+{
+  "id": "10512",
+  "key": "MKT-88",
+  "fields": {
+    "summary": "Launch email for the Jakarta pop-up",
+    "created": "2026-11-10T08:00:00.000+0000",
+    "resolutiondate": null,
+    "project": { "key": "MKT" },
+    "reporter": { "accountId": "u-lead", "displayName": "Hannah Cole" },
+    "assignee": { "accountId": "u-new", "displayName": "Dewi Lestari" },
+    "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate" } },
+    "comment": { "comments": [
+      { "id": "1", "author": { "accountId": "u-old", "displayName": "Marco Ricci" }, "created": "2026-11-11T09:00:00.000+0000",
+        "body": { "type": "doc", "version": 1, "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "On hold until legal approves the giveaway wording." } ] } ] } },
+      { "id": "2", "author": { "accountId": "u-legal", "displayName": "Yuki Sato" }, "created": "2026-11-12T10:00:00.000+0000",
+        "body": { "type": "doc", "version": 1, "content": [ { "type": "paragraph", "content": [ { "type": "text", "text": "Approved with one change: say \"no purchase necessary\" in the first line and link the official rules page. Updated copy is attached to the legal ticket." } ] } ] } }
+    ] }
+  },
+  "changelog": { "histories": [
+    { "id": "h1", "author": { "accountId": "u-old", "displayName": "Marco Ricci" }, "created": "2026-11-11T08:55:00.000+0000",
+      "items": [ { "field": "status", "fromString": "In Progress", "toString": "On Hold" } ] },
+    { "id": "h2", "author": { "accountId": "u-old", "displayName": "Marco Ricci" }, "created": "2026-11-12T12:00:00.000+0000",
+      "items": [ { "field": "status", "fromString": "On Hold", "toString": "In Progress" } ] },
+    { "id": "h3", "author": { "accountId": "u-lead", "displayName": "Hannah Cole" }, "created": "2026-11-13T09:00:00.000+0000",
+      "items": [ { "field": "assignee", "from": "u-old", "fromString": "Marco Ricci", "to": "u-new", "toString": "Dewi Lestari" } ] }
+  ] }
+}

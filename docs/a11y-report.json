@@ -1,0 +1,46 @@
+{
+  "generatedBy": "scripts/screenshot.mjs (axe-core)",
+  "shots": {
+    "home-desktop": [],
+    "home-mobile": [],
+    "home-dark-desktop": [],
+    "me-desktop": [],
+    "me-mobile": [],
+    "balance-desktop": [],
+    "balance-mobile": [],
+    "privacy-desktop": [],
+    "issue-panel": [
+      {
+        "id": "page-has-heading-one",
+        "impact": "moderate",
+        "help": "Page should contain a level-one heading",
+        "nodes": [
+          "html"
+        ]
+      }
+    ],
+    "issue-panel-mobile": [
+      {
+        "id": "page-has-heading-one",
+        "impact": "moderate",
+        "help": "Page should contain a level-one heading",
+        "nodes": [
+          "html"
+        ]
+      }
+    ],
+    "issue-thank-dialog": [],
+    "admin-desktop": [],
+    "empty-desktop": [],
+    "welcome-desktop": [],
+    "welcome-mobile": [],
+    "low-data-desktop": [],
+    "storage-fallback-desktop": [],
+    "jira-only-admin": [],
+    "jira-only-me": [],
+    "seed-confirm-dialog": [],
+    "seed-needs-project": [],
+    "seeded-live-desktop": [],
+    "seeded-live-mobile": []
+  }
+}

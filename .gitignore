@@ -1,0 +1,9 @@
+node_modules/
+static/main/node_modules/
+static/main/dist/
+.forge*
+*.log
+.env
+.harness-dist/
+docs/screenshots/*.tmp
+media/
