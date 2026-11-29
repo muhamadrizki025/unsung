@@ -22,7 +22,16 @@ import {
   type TeamBalance,
   type WindowKey,
 } from '../engine';
-import type { Repo, ScanStatus } from './repo';
+import { TEAMS_KV, type Repo, type ScanStatus, type TeamRefresh } from './repo';
+import { isDemoId } from '../engine/demo';
+
+export interface TeamStatus {
+  fromGraph: number;
+  fromProjects: number;
+  /** 'curated' = Teamwork Graph atlassianUserInTeams, no setup; 'persisted-query' = the admin's query key. */
+  method: 'curated' | 'persisted-query';
+  last?: TeamRefresh;
+}
 import { sanitizeSettings, type AppSettings } from './settings';
 import { scanSample } from '../sample/load';
 import { PERSONAS, TEAMS } from '../sample/dataset';
@@ -267,7 +276,8 @@ export class UnsungService {
     const { helpers } = await this.issueHelpers(issueKey);
     const h = helpers.find((x) => x.person.accountId === helperId);
     if (!h) throw new UserError('No help from this person was found on this issue.', 'not-found');
-    return { preview: buildThankYou({ helper: h.person, events: h.events, note }).preview };
+    const { thanksFooter } = await this.repo.getSettings();
+    return { preview: buildThankYou({ helper: h.person, events: h.events, note, footer: thanksFooter }).preview };
   }
 
   /** Posts the kudos comment. The UI and the Rovo action both confirm with the user first. */
@@ -278,7 +288,7 @@ export class UnsungService {
     const h = data.helpers.find((x) => x.person.accountId === helperId);
     if (!h) throw new UserError('No help from this person was found on this issue.', 'not-found');
     const cleanNote = note?.replace(/\{\{|\}\}/g, '').slice(0, 280);
-    const ty = buildThankYou({ helper: h.person, events: h.events, note: cleanNote });
+    const ty = buildThankYou({ helper: h.person, events: h.events, note: cleanNote, footer: settings.thanksFooter });
     let commentUrl: string | undefined;
     const simulated = settings.sampleMode;
     if (!simulated && settings.thanksAsComment) {
@@ -352,7 +362,7 @@ export class UnsungService {
       await this.repo.replaceEventsForSource(type, id, es, true);
     }
     await this.repo.upsertPeople(s.people);
-    await this.repo.setTeams(s.teams);
+    await this.repo.setTeams(s.teams, 'sample');
     await this.repo.upsertTickets(s.tickets, true);
     const settings = await this.repo.getSettings();
     await this.repo.saveSettings({ ...settings, sampleMode: true });
@@ -365,6 +375,19 @@ export class UnsungService {
     const settings = await this.repo.getSettings();
     await this.repo.saveSettings({ ...settings, sampleMode: false });
     return { ok: true };
+  }
+
+  /** Admin: where people's teams come from, and what to do when the graph has none. */
+  async teamStatus(): Promise<TeamStatus> {
+    this.requireAdmin();
+    const [settings, last, sources] = await Promise.all([this.repo.getSettings(), this.repo.getKv<TeamRefresh>(TEAMS_KV), this.repo.getTeamSources()]);
+    const live = Object.entries(sources).filter(([id]) => !isDemoId(id) && !SAMPLE_IDS.has(id));
+    return {
+      fromGraph: live.filter(([, s]) => s === 'graph').length,
+      fromProjects: live.filter(([, s]) => s === 'projects').length,
+      method: settings.twgTeamsQueryKey ? 'persisted-query' : 'curated',
+      last,
+    };
   }
 
   async scanStatus(): Promise<ScanStatus> {
@@ -401,7 +424,7 @@ export class UnsungService {
   private async afterSeed(state: SeedState): Promise<void> {
     const at = this.now().toISOString();
     await this.repo.upsertPeople(DEMO_CAST.map((a) => demoPerson(a, at)));
-    await this.repo.setTeams(DEMO_TEAMS);
+    await this.repo.setTeams(DEMO_TEAMS, 'demo');
     const settings = await this.repo.getSettings();
     if (settings.sampleMode) {
       // The seed exists to show live detection: leave sample mode so the result is what you see.

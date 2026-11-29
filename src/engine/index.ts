@@ -13,3 +13,4 @@ export { blockedIntervals, detectUnblocks } from './signals/unblock';
 export { detectAnswers } from './signals/answer';
 export { detectDocCare, editSessions, addedSnippet } from './signals/docCare';
 export * from './demo';
+export * from './sampleSite';

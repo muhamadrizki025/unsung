@@ -78,16 +78,28 @@ modules:
       icon: resource:main;icon.svg
       prompt: resource:prompts;agent.md
       conversationStarters:
-        - Who helped me most this month, and how?
-        - Draft my self-review from the help I gave this quarter
-        - Who's the go-to person for unblocking PAY work?
-        - Thank everyone who helped on this issue
+        - Who are the go-to helpers here this quarter?
+        - Who's the go-to person for refund or webhook problems?
+        - Who helped with sandbox keys, and how?
       actions:
         - get-help-given
         - get-help-received
         - find-go-to-helpers
         - draft-thank-you
         - draft-self-review
+      skills:
+        - unsung-recognition
+  rovo:skill:
+    - key: unsung-recognition
+      source:
+        dir: skills/unsung-recognition
+      dependencies:
+        tools:
+          - get-help-given
+          - get-help-received
+          - find-go-to-helpers
+          - draft-thank-you
+          - draft-self-review
   action:
     - key: get-help-given
       name: Get help given
@@ -131,16 +143,17 @@ modules:
       name: Find go-to helpers
       function: action-go-to-helpers
       actionVerb: GET
-      description: Read-only. Finds the people who most often help others on a
-        topic word, Jira project key or Confluence space key, with up to two
-        receipts each as examples. Never ranks anyone as unhelpful.
+      description: Read-only. Finds the people who most often help others, on a
+        topic word, Jira project key or Confluence space key, or across
+        everything when no topic is given, with up to two receipts each as
+        examples. Never ranks anyone as unhelpful.
       inputs:
         topic:
           title: Topic
           type: string
-          required: true
+          required: false
           description: A topic word (e.g. refunds), a Jira project key (e.g. PAY) or a
-            space key.
+            space key. Leave empty for the go-to helpers across everything.
         window:
           title: Time window
           type: string

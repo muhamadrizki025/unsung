@@ -198,7 +198,19 @@ export const forgeWriter: Writer = {
   },
 };
 
-/** Teamwork Graph: user → Atlassian team via a persisted Cypher query (raw Cypher is unavailable to new apps). */
+/**
+ * Teamwork Graph, user → Atlassian team. The default is the curated `atlassianUserInTeams` field:
+ * it needs no registration, so it works on every install with no settings. A persisted Cypher
+ * query key (registered against the Unsung app in the TWG query builder) is an optional override.
+ */
+export const USER_IN_TEAMS_GRAPHQL = `
+query unsung_userInTeams($userId: ID!) {
+  atlassianUserInTeams(userId: $userId, first: 25) {
+    edges { node { __typename ... on AtlassianTeam { id displayName } } }
+  }
+}`;
+
+/** Optional override: a persisted Cypher query (raw Cypher is unavailable to new apps). */
 export const USER_TEAMS_GRAPHQL = `
 query unsung_userTeams($queryKey: String!, $queryParams: CypherRequestParams) {
   customQuery(queryKey: $queryKey, queryParams: $queryParams, first: 25) {
@@ -211,26 +223,49 @@ query unsung_userTeams($queryKey: String!, $queryParams: CypherRequestParams) {
 
 export const USER_TEAMS_CYPHER = 'MATCH (u:AtlassianUser {ari: $id})-[:atlassian_user_is_in_atlassian_team]->(t:AtlassianTeam) RETURN collect(distinct t) as teams';
 
+type GraphBody = {
+  errors?: { message?: string }[];
+  data?: {
+    atlassianUserInTeams?: { edges?: { node?: { displayName?: string } }[] };
+    customQuery?: { edges?: { node?: { columns?: { key: string; value?: { nodes?: { data?: { displayName?: string } }[] } }[] } }[] };
+  };
+};
+
+/** Team names in a Teamwork Graph response (curated or persisted shape), sorted for a stable pick. */
+export function teamNamesFromGraph(body: GraphBody): string[] {
+  const curated = (body.data?.atlassianUserInTeams?.edges ?? []).map((e) => e.node?.displayName);
+  const persisted = (body.data?.customQuery?.edges ?? [])
+    .flatMap((e) => e.node?.columns ?? [])
+    .filter((c) => c.key === 'teams')
+    .flatMap((c) => c.value?.nodes ?? [])
+    .map((n) => n.data?.displayName);
+  return [...new Set([...curated, ...persisted].filter((x): x is string => !!x && !!x.trim()))].sort();
+}
+
 /** Teamwork Graph requests run as the signed-in user (asUser), so call this from a resolver. */
-export async function fetchTeamsFromGraph(accountIds: string[], queryKey: string): Promise<Record<string, string>> {
-  const out: Record<string, string> = {};
-  for (const id of accountIds) {
+export async function fetchTeamsFromGraph(accountIds: string[], queryKey = ''): Promise<{ teams: Record<string, string>; error?: string }> {
+  const teams: Record<string, string> = {};
+  let error: string | undefined;
+  // Resolvers have 25 s: look people up 8 at a time, and at most 200 per refresh.
+  const one = async (id: string): Promise<void> => {
+    const ari = `ari:cloud:identity::user/${id}`;
     try {
-      const res = await api.asUser().requestTeamworkGraph(USER_TEAMS_GRAPHQL, { queryKey, queryParams: { id: `ari:cloud:identity::user/${id}` } });
-      const body = (await res.json()) as { data?: { customQuery?: { edges?: { node?: { columns?: { key: string; value?: { nodes?: { data?: { displayName?: string } }[] } }[] } }[] } } };
-      const names = (body.data?.customQuery?.edges ?? [])
-        .flatMap((e) => e.node?.columns ?? [])
-        .filter((c) => c.key === 'teams')
-        .flatMap((c) => c.value?.nodes ?? [])
-        .map((n) => n.data?.displayName)
-        .filter((x): x is string => !!x)
-        .sort();
-      if (names[0]) out[id] = names[0];
-    } catch {
-      // Graph unavailable for this user: fall back to project-based teams below.
+      const res = queryKey
+        ? await api.asUser().requestTeamworkGraph(USER_TEAMS_GRAPHQL, { queryKey, queryParams: { id: ari } })
+        : await api.asUser().requestTeamworkGraph(USER_IN_TEAMS_GRAPHQL, { userId: ari });
+      const body = (await res.json()) as GraphBody;
+      if (body.errors?.length) error ??= String(body.errors[0].message ?? 'Teamwork Graph error').slice(0, 200);
+      else if (!res.ok) error ??= `Teamwork Graph answered HTTP ${res.status}`;
+      const names = teamNamesFromGraph(body);
+      if (names[0]) teams[id] = names[0];
+    } catch (e) {
+      // Graph unavailable for this user: the Jira-project fallback covers them.
+      error ??= String((e as Error).message ?? e).slice(0, 200);
     }
-  }
-  return out;
+  };
+  const ids = accountIds.slice(0, 200);
+  for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map(one));
+  return { teams, ...(error ? { error } : {}) };
 }
 
 let productsCache: { at: number; value: Products } | undefined;

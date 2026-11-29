@@ -3,7 +3,7 @@ import { sql, migrationRunner } from '@forge/sql';
 import { kvs } from '@forge/kvs';
 import { DEMO_ID_PREFIX, type HelpEvent, type Person } from '../engine';
 import type { TicketClose } from '../engine/aggregate';
-import { IDLE_SCAN, StorageError, type EventQuery, type Repo, type ScanStatus, type ThanksRecord } from '../core/repo';
+import { StorageError, combineScan, type EventQuery, type Repo, type ScanParts, type ScanRun, type ScanStatus, type ScanStream, type ScanStreamStatus, type TeamSource, type ThanksRecord } from '../core/repo';
 import { DEFAULT_SETTINGS, sanitizeSettings, type AppSettings } from '../core/settings';
 
 const MIGRATIONS: [string, string][] = [
@@ -65,6 +65,10 @@ const MIGRATIONS: [string, string][] = [
       INDEX idx_source (source_key)
     )`,
   ],
+  // Where each team came from, so the Jira-project fallback never overwrites Atlassian Teams.
+  ['v005_person_team_source', 'ALTER TABLE person ADD COLUMN team_source VARCHAR(16)'],
+  // Existing rows: "<KEY> project" names were the fallback; anything else is kept as set.
+  ['v006_person_team_source_backfill', "UPDATE person SET team_source = IF(team LIKE '% project', 'projects', 'graph') WHERE team IS NOT NULL AND team_source IS NULL"],
 ];
 
 let migrated: Promise<void> | undefined;
@@ -117,7 +121,7 @@ const parseEvent = (r: EventRow): HelpEvent => {
 };
 
 const SETTINGS_KEY = 'settings:v1';
-const SCAN_KEY = 'scan:status';
+const SCAN_KEYS = { run: 'scan:run', jira: 'scan:jira', conf: 'scan:conf' } as const;
 
 export class ForgeRepo implements Repo {
   async listEvents(eq: EventQuery): Promise<HelpEvent[]> {
@@ -180,10 +184,29 @@ export class ForgeRepo implements Repo {
     const rows = await q<{ account_id: string; team: string }>('SELECT account_id, team FROM person WHERE team IS NOT NULL');
     return Object.fromEntries(rows.map((r) => [r.account_id, r.team]));
   }
-  async setTeams(teams: Record<string, string>): Promise<void> {
+  async setTeams(teams: Record<string, string>, source: TeamSource = 'projects'): Promise<void> {
     for (const [id, team] of Object.entries(teams)) {
-      await q("INSERT INTO person (account_id, display_name, team) VALUES (?, 'Unknown', ?) ON DUPLICATE KEY UPDATE team = VALUES(team)", id, team);
+      if (source === 'projects') {
+        // Fallback: fill only people with no team, or whose team was itself the fallback.
+        // (team is assigned before team_source, so both IFs read the row's original team_source.)
+        await q(
+          `INSERT INTO person (account_id, display_name, team, team_source) VALUES (?, 'Unknown', ?, 'projects')
+           ON DUPLICATE KEY UPDATE
+             team = IF(team_source IS NULL OR team_source = 'projects', VALUES(team), team),
+             team_source = IF(team_source IS NULL OR team_source = 'projects', 'projects', team_source)`,
+          id, team,
+        );
+      } else {
+        await q(
+          "INSERT INTO person (account_id, display_name, team, team_source) VALUES (?, 'Unknown', ?, ?) ON DUPLICATE KEY UPDATE team = VALUES(team), team_source = VALUES(team_source)",
+          id, team, source,
+        );
+      }
     }
+  }
+  async getTeamSources(): Promise<Record<string, TeamSource>> {
+    const rows = await q<{ account_id: string; team_source: string | null }>('SELECT account_id, team_source FROM person WHERE team IS NOT NULL');
+    return Object.fromEntries(rows.map((r) => [r.account_id, (r.team_source ?? 'projects') as TeamSource]));
   }
   async listTickets(tq: { sample: boolean; from?: string; to?: string }): Promise<TicketClose[]> {
     const rows = await q<{ issue_key: string; account_id: string; resolved_at: string }>(
@@ -224,10 +247,19 @@ export class ForgeRepo implements Repo {
     await kv(() => kvs.set(SETTINGS_KEY, s));
   }
   async getScanStatus(): Promise<ScanStatus> {
-    return (await kv(() => kvs.get<ScanStatus>(SCAN_KEY))) ?? { ...IDLE_SCAN };
+    return combineScan(await this.getScanParts());
   }
-  async setScanStatus(s: ScanStatus): Promise<void> {
-    await kv(() => kvs.set(SCAN_KEY, s));
+  async getScanParts(): Promise<ScanParts> {
+    const [run, jira, conf] = await Promise.all([
+      kv(() => kvs.get<ScanRun>(SCAN_KEYS.run)),
+      kv(() => kvs.get<ScanStreamStatus>(SCAN_KEYS.jira)),
+      kv(() => kvs.get<ScanStreamStatus>(SCAN_KEYS.conf)),
+    ]);
+    return { ...(run ? { run } : {}), ...(jira ? { jira } : {}), ...(conf ? { conf } : {}) };
+  }
+  async setScanPart(part: 'run' | ScanStream, v: ScanRun | ScanStreamStatus): Promise<void> {
+    if (part === 'run') await Promise.all([kv(() => kvs.delete(SCAN_KEYS.jira)), kv(() => kvs.delete(SCAN_KEYS.conf))]);
+    await kv(() => kvs.set(SCAN_KEYS[part], v as never));
   }
   async getKv<T>(key: string): Promise<T | undefined> {
     return ((await kv(() => kvs.get<T>(`app:${key}`))) ?? undefined) as T | undefined;

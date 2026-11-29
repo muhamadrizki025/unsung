@@ -1,10 +1,10 @@
 import { invoke } from '@forge/bridge';
 import type { HelpEvent, Overview, PersonSummary, SelfReviewDraft, TeamBalance, Person } from '../../../src/engine';
-import type { Bootstrap, SeedView } from '../../../src/core/service';
+import type { Bootstrap, SeedView, TeamStatus } from '../../../src/core/service';
 import type { AppSettings } from '../../../src/core/settings';
-import type { ScanStatus } from '../../../src/core/repo';
+import type { ScanStatus, TeamRefresh } from '../../../src/core/repo';
 
-export type { HelpEvent, Overview, PersonSummary, SelfReviewDraft, TeamBalance, Person, Bootstrap, AppSettings, ScanStatus, SeedView };
+export type { HelpEvent, Overview, PersonSummary, SelfReviewDraft, TeamBalance, Person, Bootstrap, AppSettings, ScanStatus, SeedView, TeamStatus, TeamRefresh };
 export type WindowKey = 'sprint' | 'month' | 'quarter';
 
 export interface PersonDetail {
@@ -55,7 +55,9 @@ export const api = {
   clearSample: () => call<{ ok: true }>('clearSample'),
   startScan: () => call<ScanStatus>('startScan'),
   scanStatus: () => call<ScanStatus>('scanStatus'),
-  refreshTeams: () => call<{ source: string; teams: number }>('refreshTeams'),
+  refreshTeams: () => call<TeamRefresh>('refreshTeams'),
+  refreshTeamsIfStale: () => call<{ refreshed: boolean }>('refreshTeamsIfStale'),
+  teamStatus: () => call<TeamStatus>('teamStatus'),
   dismissWelcome: () => call<{ onboarded: true }>('dismissWelcome'),
   seedStatus: () => call<SeedView>('seedStatus'),
   seedDemo: (projectKey?: string) => call<SeedView>('seedDemo', { confirm: true, projectKey }),

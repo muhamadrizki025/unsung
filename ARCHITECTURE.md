@@ -28,7 +28,7 @@
 - `person(account_id PK, display_name, account_type, first_seen_at, avatar_url, team, opted_out)`
 - `ticket_close(issue_key, sample, account_id, resolved_at)`: the "tickets" side of tickets vs help.
 - `thanks(id, source_key, helper_id, thanker_id, created_at, comment_url)`
-- KVS: `settings:v1`, `scan:status`.
+- KVS: `settings:v1`; scan state split per stream (`scan:run`, `scan:jira`, `scan:conf`) so the parallel Jira and Confluence jobs never overwrite each other, combined by `combineScan` ("done" only when every stream is); `app:teams:last` for the last team refresh.
 
 Sample rows carry `sample = 1` and never mix with live rows; "Switch to live data" deletes them.
 
@@ -42,8 +42,11 @@ Sample rows carry `sample = 1` and never mix with live rows; "Switch to live dat
 - **Per page**: versions inside the lookback plus the one before, their storage bodies, footer comments → `normalizeConfluencePage`.
 - **Live**: `avi:jira:commented:issue`, `avi:jira:updated:issue`, `avi:confluence:updated:page`,
   `avi:confluence:created:comment` → enqueue a single-source rescan (30 s delay to coalesce bursts).
-- **Teams**: Teamwork Graph persisted query (`customQuery`) run **asUser** from the admin's *Refresh teams*
-  (the TWG API is asUser-only). Fallback: the project where a person is helped most. Nightly job refreshes names + fallback.
+- **Teams**: Teamwork Graph curated `atlassianUserInTeams` (no registration; a persisted `customQuery` key is an optional
+  override), run **asUser** (the TWG API is asUser-only) on any UI visit when the last graph read is older than 12 h
+  (`refreshTeamsIfStale`) and from the admin's *Refresh teams*. `person.team_source` records `graph | projects | demo | sample`;
+  the fallback (the project where a person is helped most) only writes rows whose source is empty or `projects`, so the
+  nightly job and every scan keep graph teams.
 
 ## Robustness on a judge's site
 

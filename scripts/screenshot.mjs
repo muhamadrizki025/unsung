@@ -47,6 +47,7 @@ const shots = [
   { name: 'seed-needs-project', q: 'module=unsung-admin&empty=1&seedcreate=0', w: 1440, h: 900, act: 'seed-run' },
   { name: 'seeded-live-desktop', q: 'empty=1', w: 1440, h: 900, act: 'seed-home' },
   { name: 'seeded-live-mobile', q: 'empty=1', w: 390, h: 844, act: 'seed-home' },
+  { name: 'seeded-live-jira-only', q: 'empty=1&confluence=0', w: 1440, h: 900, act: 'seed-home' },
 ];
 const filter = process.argv[2];
 const browser = await chromium.launch();

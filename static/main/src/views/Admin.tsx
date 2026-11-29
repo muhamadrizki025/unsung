@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError, type AppSettings, type ScanStatus } from '../api';
+import { api, ApiError, type AppSettings, type ScanStatus, type TeamStatus } from '../api';
 import { useAsync } from '../hooks';
 import { EmptyState, Skeleton, Switch, KIND_LABEL } from '../components/ui';
 import { SeedDemo } from '../components/SeedDemo';
@@ -56,9 +56,6 @@ function ScanCard({ toast, sampleMode, confluence, onChange }: { toast: (m: stri
         <button type="button" className="u-btn primary" disabled={!!busy || s?.state === 'running'} onClick={() => run('scan', api.startScan, 'Scan started. It runs in the background.')}>
           {s?.state === 'running' ? 'Scanning…' : 'Run scan now'}
         </button>
-        <button type="button" className="u-btn" disabled={!!busy} onClick={() => run('refresh teams', api.refreshTeams, 'Teams refreshed from the Teamwork Graph.')}>
-          Refresh teams
-        </button>
         <span className="u-spacer" />
         {sampleMode ? (
           <button type="button" className="u-btn" disabled={!!busy} onClick={() => run('switch to live data', api.clearSample, 'Sample data removed. Showing live data.')}>
@@ -77,6 +74,89 @@ function ScanCard({ toast, sampleMode, confluence, onChange }: { toast: (m: stri
           {s.message ? ` · ${s.message}` : ''}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+const TWG_CYPHER = 'MATCH (u:AtlassianUser {ari: $id})-[:atlassian_user_is_in_atlassian_team]->(t:AtlassianTeam) RETURN collect(distinct t) as teams';
+
+function TeamsCard({ toast, sampleMode, queryKey, onQueryKey }: { toast: (m: string) => void; sampleMode: boolean; queryKey: string; onQueryKey: (k: string) => void }) {
+  const st = useAsync(() => api.teamStatus(), []);
+  const [busy, setBusy] = useState(false);
+  const t: TeamStatus | undefined = st.data;
+  const refresh = async () => {
+    setBusy(true);
+    try {
+      const r = await api.refreshTeams();
+      toast(r.fromGraph ? `Teams refreshed: ${r.fromGraph} people on Atlassian Teams.` : 'Refreshed. The Teamwork Graph had no Atlassian Teams for these people yet.');
+      st.reload();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Could not refresh teams.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const last = t?.last;
+  const noGraphTeams = !!t && t.fromGraph === 0;
+  return (
+    <section className="u-card u-card-pad u-stack" aria-labelledby="u-teams">
+      <div>
+        <div className="u-eyebrow">Teamwork Graph</div>
+        <h2 className="u-h2" id="u-teams">
+          Teams
+        </h2>
+      </div>
+      <p className="u-muted" style={{ margin: 0, fontSize: 13 }}>
+        “Cross-team” help uses <strong>Atlassian Teams</strong> from the Teamwork Graph. There is nothing to set up: Unsung reads them as whoever opens it, at most every 12 hours. People with no Atlassian Team fall back to the Jira project they are helped in most, and that fallback never replaces a real team.
+      </p>
+      {sampleMode ? (
+        <p className="u-banner" style={{ margin: 0 }} role="note">
+          <strong>Sample data.</strong>
+          <span>The sample cast has fictional teams. Teams from your site are read when you switch to live data.</span>
+        </p>
+      ) : null}
+      {t ? (
+        <p className="u-subtlest" style={{ margin: 0, fontSize: 12 }} aria-live="polite">
+          {t.fromGraph} {t.fromGraph === 1 ? 'person' : 'people'} on Atlassian Teams · {t.fromProjects} on the Jira-project fallback
+          {last?.graphAttempted ? ` · last read from the graph ${new Date(last.at).toLocaleString()}` : ' · not read from the graph yet'}
+          {t.method === 'persisted-query' ? ' · using your persisted query key' : ''}
+        </p>
+      ) : null}
+      {last?.graphError ? (
+        <p className="u-banner warn" style={{ margin: 0 }} role="status">
+          <strong>The Teamwork Graph didn’t answer.</strong>
+          <span>{last.graphError}. Unsung kept the Jira-project fallback. Check that Unsung’s Teamwork Graph scopes were approved (Apps → Manage apps → Unsung), then refresh.</span>
+        </p>
+      ) : noGraphTeams && last?.graphAttempted ? (
+        <div className="u-banner" style={{ margin: 0 }} role="note">
+          <strong>No Atlassian Teams found for these people yet.</strong>
+          <ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+            <li>Open the people directory: your avatar → Teams (or <code>/people/search?type=team</code> on your site).</li>
+            <li>Create a team, or open an existing one, and add the people who work together.</li>
+            <li>Come back here and click <strong>Refresh teams</strong>. New members can take a minute to appear in the graph.</li>
+          </ol>
+        </div>
+      ) : null}
+      <div className="u-row" style={{ flexWrap: 'wrap' }}>
+        <button type="button" className="u-btn" disabled={busy || sampleMode} onClick={refresh}>
+          {busy ? 'Refreshing…' : 'Refresh teams'}
+        </button>
+      </div>
+      <details>
+        <summary className="u-subtlest" style={{ fontSize: 12, cursor: 'pointer' }}>
+          Advanced: use a persisted query instead (optional)
+        </summary>
+        <div className="u-stack" style={{ marginTop: 8 }}>
+          <p className="u-muted" style={{ margin: 0, fontSize: 13 }}>
+            Only needed if your team membership lives in a custom relationship. Register this Cypher in the TWG query builder against the Unsung app (a contributor on the app must do this once), paste the returned key, then save settings and refresh.
+          </p>
+          <pre className="u-preview" style={{ margin: 0 }}>{TWG_CYPHER}</pre>
+          <div className="u-field">
+            <label htmlFor="f-twg">Persisted query key</label>
+            <input id="f-twg" className="u-input" value={queryKey} onChange={(e) => onQueryKey(e.target.value)} placeholder="leave empty to use Atlassian Teams directly" />
+          </div>
+        </div>
+      </details>
     </section>
   );
 }
@@ -128,6 +208,8 @@ export function Admin({ toast }: { toast: (m: string) => void }) {
   return (
     <div className="u-stack" style={{ maxWidth: 1000 }}>
       <ScanCard toast={toast} sampleMode={s.sampleMode} confluence={confluence} onChange={reload} />
+
+      <TeamsCard toast={toast} sampleMode={s.sampleMode} queryKey={s.twgTeamsQueryKey} onQueryKey={(k) => set({ twgTeamsQueryKey: k })} />
 
       <section className="u-card u-card-pad u-stack" aria-labelledby="u-demo">
         <div>
@@ -208,11 +290,6 @@ export function Admin({ toast }: { toast: (m: string) => void }) {
             </select>
           </div>
           <div className="u-field">
-            <label htmlFor="f-twg">Teamwork Graph query key</label>
-            <input id="f-twg" className="u-input" value={s.twgTeamsQueryKey} onChange={(e) => set({ twgTeamsQueryKey: e.target.value })} placeholder="from the TWG query builder" />
-            <span className="u-help">Saved user→team Cypher query. Without it, teams fall back to Jira projects.</span>
-          </div>
-          <div className="u-field">
             <label htmlFor="f-space">Space for self-review drafts</label>
             <input id="f-space" className="u-input" value={s.selfReviewSpaceKey} disabled={!confluence} onChange={(e) => set({ selfReviewSpaceKey: e.target.value })} placeholder={confluence ? 'e.g. TEAM' : 'Needs Confluence'} />
             <span className="u-help">{confluence ? 'Drafts are private to their author until they publish.' : 'Without Confluence, people copy their draft as markdown instead.'}</span>
@@ -220,6 +297,8 @@ export function Admin({ toast }: { toast: (m: string) => void }) {
           <div className="u-field" style={{ alignContent: 'start' }}>
             <span className="u-label">Thank-you comments</span>
             <Switch checked={s.thanksAsComment} onChange={(v) => set({ thanksAsComment: v })} label="Post thanks as a Jira comment" />
+            <Switch checked={s.thanksFooter} onChange={(v) => set({ thanksFooter: v })} label="Add a “Credited with Unsung” line" />
+            <span className="u-help">Off by default: the comment is posted as the person thanking, so it ends with their words.</span>
           </div>
         </div>
       </section>

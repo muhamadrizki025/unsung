@@ -41,6 +41,7 @@
     "seed-confirm-dialog": [],
     "seed-needs-project": [],
     "seeded-live-desktop": [],
-    "seeded-live-mobile": []
+    "seeded-live-mobile": [],
+    "seeded-live-jira-only": []
   }
 }

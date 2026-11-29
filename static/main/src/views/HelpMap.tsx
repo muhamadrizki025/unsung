@@ -6,7 +6,7 @@ const HelpGraph = lazy(() => import('../components/HelpGraph').then((m) => ({ de
 import { Receipt, namesOf } from '../components/Receipt';
 import { Avatar, EmptyState, KindIcon, KIND_LABEL, Skeleton, TeamChip, firstName } from '../components/ui';
 
-function Reveal({ o, onOpen }: { o: Overview; onOpen: (id: string) => void }) {
+function Reveal({ o, onOpen, confluence }: { o: Overview; onOpen: (id: string) => void; confluence: boolean }) {
   const s = o.spotlight;
   if (!s) return null;
   const max = Math.max(s.ticketsClosed, s.totalHelp, 1);
@@ -17,7 +17,7 @@ function Reveal({ o, onOpen }: { o: Overview; onOpen: (id: string) => void }) {
       <div>
         <div className="u-eyebrow">The work nobody sees · {o.window.label}</div>
         <p className="u-reveal-line1" id="u-reveal-title">
-          {s.displayName} closed {s.ticketsClosed} {s.ticketsClosed === 1 ? 'ticket' : 'tickets'} {period}.
+          {s.ticketsClosed > 0 ? `${s.displayName} closed ${s.ticketsClosed} ${s.ticketsClosed === 1 ? 'ticket' : 'tickets'} ${period}.` : `Help that never became a ticket, ${period}.`}
         </p>
         <p className="u-reveal-line2">
           {first} also helped <em>{s.peopleHelped} people</em>
@@ -29,11 +29,14 @@ function Reveal({ o, onOpen }: { o: Overview; onOpen: (id: string) => void }) {
           ) : null}
           {s.peopleUnblocked ? `, and unblocked ${s.peopleUnblocked} of them.` : '.'}
         </p>
-        <p className="u-reveal-note">No ticket report shows this. Unsung found it in Jira comments, status changes and Confluence edits, and every item comes with a receipt.</p>
+        <p className="u-reveal-note">
+          No ticket report shows this. Unsung found it in {confluence ? 'Jira comments, status changes and Confluence edits' : 'Jira comments and status changes'}, and every item comes with a receipt.
+        </p>
         <button type="button" className="u-btn glow" onClick={() => onOpen(s.accountId)}>
           See {first}’s receipts →
         </button>
       </div>
+      {s.ticketsClosed > 0 ? (
       <div className="u-tally" aria-label={`${s.ticketsClosed} tickets closed versus ${s.totalHelp} acts of help`}>
         <div className="u-tally-row">
           <span>Tickets closed</span>
@@ -51,20 +54,23 @@ function Reveal({ o, onOpen }: { o: Overview; onOpen: (id: string) => void }) {
         </div>
         <div className="u-tally-caption">What a sprint report counts, next to what the team actually got from {first}.</div>
       </div>
+      ) : null}
     </section>
   );
 }
 
-function Stats({ o }: { o: Overview }) {
-  const items: [string, number, React.ReactNode][] = [
+function Stats({ o, confluence }: { o: Overview; confluence: boolean }) {
+  const all: [string, number, React.ReactNode][] = [
     ['People unblocked', o.totals.byKind.unblock, <KindIcon key="u" kind="unblock" size={14} />],
     ['Questions answered', o.totals.byKind.answer, <KindIcon key="a" kind="answer" size={14} />],
     ['Docs cared for', o.totals.byKind['doc-care'], <KindIcon key="d" kind="doc-care" size={14} />],
     ['Across teams', o.totals.crossTeam, <span key="x" className="u-dot" style={{ background: 'var(--u-glow-strong)' }} />],
     ['New joiners helped', o.totals.newcomer, <span key="n" className="u-dot" style={{ background: '#22a06b' }} />],
   ];
+  // On a Jira-only site a "0 Docs cared for" tile is a contradiction, not a fact: leave it out.
+  const items = all.filter(([label, n]) => label !== 'Docs cared for' || confluence || n > 0);
   return (
-    <div className="u-stats">
+    <div className="u-stats" style={{ '--u-stat-cols': items.length } as React.CSSProperties}>
       {items.map(([label, n, icon]) => (
         <div className="u-stat" key={label}>
           <div className="u-stat-num">{n}</div>
@@ -105,7 +111,7 @@ function PeopleList({ people, selected, onSelect }: { people: PersonSummary[]; s
   );
 }
 
-export function PersonDetail({ accountId, window, names, roles, onChanged }: { accountId: string; window: WindowKey; names: Map<string, string>; roles?: Record<string, string>; onChanged?: () => void }) {
+export function PersonDetail({ accountId, window, names, roles, onChanged, confluence = true }: { accountId: string; window: WindowKey; names: Map<string, string>; roles?: Record<string, string>; onChanged?: () => void; confluence?: boolean }) {
   const [tab, setTab] = useState<'given' | 'received'>('given');
   const { data, loading, error, reload } = useAsync(() => api.person(accountId, window), [accountId, window]);
   useEffect(() => setTab('given'), [accountId]);
@@ -144,7 +150,7 @@ export function PersonDetail({ accountId, window, names, roles, onChanged }: { a
       {s ? (
         <>
           <div className="u-kinds">
-            {(['unblock', 'answer', 'doc-care'] as const).map((k) => (
+            {(['unblock', 'answer', 'doc-care'] as const).filter((k) => k !== 'doc-care' || confluence || s.given.byKind[k] > 0).map((k) => (
               <div className="u-kind" key={k}>
                 <b>{s.given.byKind[k]}</b>
                 <span>
@@ -176,7 +182,7 @@ export function PersonDetail({ accountId, window, names, roles, onChanged }: { a
           </button>
         </div>
       </div>
-      <div className="u-receipts" role="tabpanel">
+      <div className="u-receipts" role="tabpanel" tabIndex={0} aria-label={`${name}’s receipts`}>
         {list.length === 0 ? (
           <p className="u-muted" style={{ margin: '8px 0' }}>
             Nothing in this window. Try a longer one.
@@ -189,7 +195,7 @@ export function PersonDetail({ accountId, window, names, roles, onChanged }: { a
   );
 }
 
-export function HelpMap({ window, roles, onChanged }: { window: WindowKey; roles?: Record<string, string>; onChanged?: () => void }) {
+export function HelpMap({ window, roles, onChanged, confluence = true }: { window: WindowKey; roles?: Record<string, string>; onChanged?: () => void; confluence?: boolean }) {
   const { data: o, loading, error, reload } = useAsync(() => api.overview(window), [window]);
   const [selected, setSelected] = useState<string>();
   useEffect(() => {
@@ -223,8 +229,8 @@ export function HelpMap({ window, roles, onChanged }: { window: WindowKey; roles
   };
   return (
     <>
-      <Reveal o={o} onOpen={select} />
-      <Stats o={o} />
+      <Reveal o={o} onOpen={select} confluence={confluence} />
+      <Stats o={o} confluence={confluence} />
       <div className="u-grid-main">
         <div className="u-stack">
           <section className="u-card" aria-labelledby="u-graph-title">
@@ -275,6 +281,7 @@ export function HelpMap({ window, roles, onChanged }: { window: WindowKey; roles
               window={window}
               names={names}
               roles={roles}
+              confluence={confluence}
               onChanged={() => {
                 reload();
                 onChanged?.();

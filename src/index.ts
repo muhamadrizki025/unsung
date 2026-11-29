@@ -7,13 +7,23 @@ import { UnsungService, UserError, type Viewer } from './core/service';
 import { HANDLERS, dispatch, samplePreviewService, type CallContext, type Handler } from './core/dispatch';
 import * as actions from './core/actions';
 import { ForgeRepo } from './services/forgeRepo';
-import { detectProducts, forgeWriter, userJiraClient, userPermissionChecker } from './services/atlassian';
-import { handleJob, queue, refreshPeopleAndTeams, startBackfill, type ScanJob } from './services/ingest';
+import { detectProducts, fetchTeamsFromGraph, forgeWriter, userJiraClient, userPermissionChecker } from './services/atlassian';
+import { graphRefreshDue, handleJob, markJobFailed, queue, refreshPeopleAndTeams, startBackfill, type GraphTeams, type ScanJob } from './services/ingest';
 
 const repo = new ForgeRepo();
 const log = (m: string, e: unknown) => console.error(m, e);
 
-async function isJiraAdmin(): Promise<boolean> {
+const adminCache = new Map<string, { at: number; value: boolean }>();
+/** Cached per account for 60 s per warm instance: one permission call, not one per resolver call. */
+async function isJiraAdmin(accountId: string): Promise<boolean> {
+  const hit = adminCache.get(accountId);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const value = await checkJiraAdmin();
+  adminCache.set(accountId, { at: Date.now(), value });
+  return value;
+}
+
+async function checkJiraAdmin(): Promise<boolean> {
   try {
     const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
     if (!res.ok) return false;
@@ -26,7 +36,7 @@ async function isJiraAdmin(): Promise<boolean> {
 
 async function viewerFor(accountId: string | undefined): Promise<Viewer> {
   if (!accountId) throw new UserError('Unsung needs a signed-in user.', 'forbidden');
-  return { accountId, isAdmin: await isJiraAdmin() };
+  return { accountId, isAdmin: await isJiraAdmin(accountId) };
 }
 
 async function serviceFor(accountId: string | undefined, opts: { ui?: boolean } = {}): Promise<UnsungService> {
@@ -57,10 +67,18 @@ const FORGE_HANDLERS: Record<string, Handler> = {
     return repo.getScanStatus();
   },
   refreshTeams: async (s) => {
-    await s.getSettings(); // admin only
-    return refreshPeopleAndTeams(repo, { useGraph: true });
+    const settings = await s.getSettings(); // admin only
+    return refreshPeopleAndTeams(repo, { graph: graphAsUser(settings.twgTeamsQueryKey) });
+  },
+  /** Any signed-in visit: refresh Atlassian Teams from the graph at most every 12 h. No setup needed. */
+  refreshTeamsIfStale: async () => {
+    const settings = await repo.getSettings();
+    if (settings.sampleMode || !(await graphRefreshDue(repo))) return { refreshed: false };
+    return { refreshed: true, ...(await refreshPeopleAndTeams(repo, { graph: graphAsUser(settings.twgTeamsQueryKey) })) };
   },
 };
+
+const graphAsUser = (queryKey: string): GraphTeams => (ids) => fetchTeamsFromGraph(ids, queryKey);
 
 const resolver = new Resolver();
 for (const name of Object.keys(FORGE_HANDLERS)) {
@@ -86,8 +104,7 @@ worker.define('run', async (req) => {
     await handleJob(repo, job);
   } catch (e) {
     console.error('scan job failed', job.kind, e);
-    const st = await repo.getScanStatus();
-    await repo.setScanStatus({ ...st, state: 'error', message: String((e as Error).message ?? e).slice(0, 300) });
+    await markJobFailed(repo, job, e).catch(() => undefined);
   }
 });
 export const scanWorker = worker.getDefinitions();

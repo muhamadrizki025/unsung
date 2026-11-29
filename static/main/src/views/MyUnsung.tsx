@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { isSampleUrl } from '../../../../src/engine/sampleSite';
 import { api, ApiError, type Bootstrap, type WindowKey, type SelfReviewDraft } from '../api';
 import { useAsync } from '../hooks';
 import { Receipt, namesOf } from '../components/Receipt';
@@ -7,7 +8,7 @@ import { Avatar, EmptyState, KindIcon, KIND_LABEL, Skeleton, TeamChip, firstName
 function DraftDoc({ draft }: { draft: SelfReviewDraft }) {
   return (
     <article className="u-doc" aria-label="Self-review draft preview">
-      <div className="u-doc-info">Draft written from your receipts. Private until you share it. Edit anything; every line links to where it happened.</div>
+      <div className="u-doc-info">Draft written from your receipts. Private until you share it. Edit anything; every receipt links to where it happened.</div>
       <h3>{draft.title}</h3>
       <p>{draft.summary}</p>
       {draft.sections.map((s) => (
@@ -17,7 +18,11 @@ function DraftDoc({ draft }: { draft: SelfReviewDraft }) {
           <ul>
             {s.bullets.map((b, i) => (
               <li key={i}>
-                {b.url ? (
+                {b.url && isSampleUrl(b.url) ? (
+                  <span title="Sample data: this receipt points to a fictional site.">
+                    {b.text} <span className="u-chip sample-link">sample link</span>
+                  </span>
+                ) : b.url ? (
                   <a href={b.url} target="_blank" rel="noreferrer">
                     {b.text}
                   </a>
@@ -117,7 +122,7 @@ export function MyUnsung({ window, boot, toast }: { window: WindowKey; boot: Boo
             </div>
             {data.summary ? (
               <div className="u-kinds">
-                {(['unblock', 'answer', 'doc-care'] as const).map((k) => (
+                {(['unblock', 'answer', 'doc-care'] as const).filter((k) => k !== 'doc-care' || boot.products.confluence || data.summary!.given.byKind[k] > 0).map((k) => (
                   <div className="u-kind" key={k}>
                     <b>{data.summary!.given.byKind[k]}</b>
                     <span>
@@ -128,7 +133,7 @@ export function MyUnsung({ window, boot, toast }: { window: WindowKey; boot: Boo
                 ))}
               </div>
             ) : null}
-            <div className="u-receipts">
+            <div className="u-receipts" tabIndex={0} aria-label="Your receipts">
               {data.given.length === 0 ? (
                 <p className="u-muted">No help found in this window. Unsung only counts help to other people’s work, with evidence. Try “Quarter”.</p>
               ) : (

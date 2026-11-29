@@ -38,6 +38,7 @@ export const HANDLERS: Record<string, Handler> = {
   loadSample: (s) => s.loadSample(),
   clearSample: (s) => s.clearSample(),
   scanStatus: (s) => s.scanStatus(),
+  teamStatus: (s) => s.teamStatus(),
   seedStatus: (s) => s.seedStatus(),
   seedDemo: (s, p) => s.seedDemo({ confirm: p.confirm, projectKey: p.projectKey }),
   removeDemo: (s, p) => s.removeDemo({ confirm: p.confirm }),

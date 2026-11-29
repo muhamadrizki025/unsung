@@ -36,7 +36,8 @@ export interface SampleDataset {
   statusCategories: Record<string, string>;
 }
 
-export const SAMPLE_SITE = 'https://unsung-sample.atlassian.net';
+import { SAMPLE_SITE } from '../engine/sampleSite';
+export { SAMPLE_SITE };
 
 export function buildSampleDataset(anchor: Date = new Date()): SampleDataset {
   resetSeq();

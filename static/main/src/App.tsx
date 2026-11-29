@@ -176,7 +176,7 @@ function GlobalPage({ toast }: { toast: (m: string) => void }) {
               action={<div className="u-row" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>{startActions(true)}</div>}
             />
           ) : tab === 'map' ? (
-            <HelpMap window={window} roles={roles} />
+            <HelpMap window={window} roles={roles} confluence={b.products.confluence} />
           ) : tab === 'me' ? (
             <MyUnsung window={window} boot={b} toast={toast} />
           ) : tab === 'balance' ? (
@@ -214,7 +214,12 @@ export function App() {
     // Team colours are stable across every module: same team, same colour.
     api
       .bootstrap()
-      .then((b) => setTeamOrder(b.teams))
+      .then((b) => {
+        setTeamOrder(b.teams);
+        // Atlassian Teams come from the Teamwork Graph, which only answers as a signed-in user:
+        // any visit refreshes them in the background, at most every 12 hours. No setup needed.
+        if (!b.sampleMode) api.refreshTeamsIfStale().catch(() => undefined);
+      })
       .catch(() => undefined)
       .finally(() => setTeamsReady(true));
   }, []);

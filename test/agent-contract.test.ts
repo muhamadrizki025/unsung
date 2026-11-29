@@ -40,6 +40,19 @@ describe('Rovo agent contract', () => {
     expect(agent.conversationStarters.length).toBeGreaterThanOrEqual(3);
   });
 
+  it('ships a reusable rovo:skill that the agent uses and that documents every action it depends on', () => {
+    const skill = manifest.modules['rovo:skill'][0];
+    expect(agent.skills).toContain(skill.key);
+    const md = fs.readFileSync(path.join(root, skill.source.dir, 'SKILL.md'), 'utf8');
+    expect(md.startsWith('---\nname: unsung-recognition\n')).toBe(true);
+    for (const t of skill.dependencies.tools) {
+      expect(actions.some((a) => a.key === t), t).toBe(true);
+      expect(md).toContain(`**${t}**`);
+    }
+    expect(md).toMatch(/receipt rule/i);
+    expect(md).toMatch(/confirm=true/);
+  });
+
   it('declares Confluence optional so a Jira-only install never fails', () => {
     expect(manifest.app.compatibility).toEqual({ jira: { required: true }, confluence: { required: false } });
     expect(manifest.permissions.external).toBeUndefined();

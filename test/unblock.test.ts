@@ -67,10 +67,19 @@ describe('S1 unblock detector', () => {
         { at: t(1, 9), authorId: 'u-ben', field: 'status', from: 'In Progress', to: 'Blocked' },
         { at: t(5, 9), authorId: 'u-ben', field: 'status', from: 'Blocked', to: 'In Progress' },
       ],
-      comments: [c('u-ana', t(1, 10), 'Maybe check the vault secret rotation schedule for this service?')],
+      comments: [c('u-ana', t(1, 10), 'The vault secret for this service rotates every Monday; re-run the sync job after rotation and it will pick up the new value.')],
     });
     expect(detectUnblocks(tl, ctx())).toEqual([]);
     expect(detectUnblocks(tl, ctx({ unblockWindowHours: 120 }))).toHaveLength(1);
+  });
+
+  it('without an acknowledgement, a status ping, a "+1" or a social line is not credited', () => {
+    for (const text of ['Any ETA on this? I need it for Friday.', 'Where are we with this one? The start date is next Monday.', 'Same here.', 'Good luck with this one, it looks painful 😅']) {
+      expect(detectUnblocks(blockedViaStatus({ comments: [c('u-ana', t(2, 12), text)] }), ctx()), text).toEqual([]);
+    }
+    // The same short line counts once the owner thanks the commenter for it.
+    const acked = blockedViaStatus({ comments: [c('u-ana', t(2, 12), 'Restart the worker.'), c('u-ben', t(2, 15, 5), 'That worked, thanks Ana!')] });
+    expect(detectUnblocks(acked, ctx()).map((e) => e.helperId)).toEqual(['u-ana']);
   });
 
   it('credits secondary helpers only when the owner acknowledges them', () => {

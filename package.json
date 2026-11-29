@@ -15,7 +15,8 @@
     "dev": "npm --prefix static/main run dev",
     "screenshots": "node scripts/screenshot.mjs",
     "lint:forge": "forge lint",
-    "validate:manifest": "node scripts/validate-manifest.cjs"
+    "validate:manifest": "node scripts/validate-manifest.cjs",
+    "eval": "node scripts/eval.cjs"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",

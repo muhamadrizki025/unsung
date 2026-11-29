@@ -72,8 +72,10 @@ describe('Rovo actions only hand the agent real receipts', () => {
     expect(r.message).toMatch(/No help found/);
   });
 
-  it('find-go-to-helpers requires a topic and returns examples as receipts', async () => {
-    expect(await actions.goToHelpers(svc(), {})).toEqual({ error: expect.stringMatching(/topic/) });
+  it('find-go-to-helpers works with or without a topic and returns examples as receipts', async () => {
+    const all = (await actions.goToHelpers(svc(), {})) as { topic: string; helpers: { examples: actions.Brief[] }[] };
+    expect(all.topic).toBe('everything');
+    expect(all.helpers.length).toBeGreaterThan(0);
     const r = (await actions.goToHelpers(svc(), { topic: 'PAY' })) as Awaited<ReturnType<typeof actions.goToHelpers>> & { helpers: { examples: actions.Brief[] }[] };
     expect(r.helpers[0].examples[0].receiptId).toBeTruthy();
   });

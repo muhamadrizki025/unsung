@@ -20,6 +20,8 @@ export interface AppSettings {
   sampleMode: boolean;
   /** Post the kudos comment publicly (true) or only record it (false). */
   thanksAsComment: boolean;
+  /** Add a one-line "Credited with Unsung" footer to posted thank-yous. Off by default: the comment is the user's. */
+  thanksFooter: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lookbackDays: 90,
   sampleMode: false,
   thanksAsComment: true,
+  thanksFooter: false,
 };
 
 export function sanitizeSettings(input: Partial<AppSettings>, prev: AppSettings = DEFAULT_SETTINGS): AppSettings {
@@ -65,5 +68,6 @@ export function sanitizeSettings(input: Partial<AppSettings>, prev: AppSettings 
     lookbackDays: num(input.lookbackDays, 7, 365, prev.lookbackDays),
     sampleMode: typeof input.sampleMode === 'boolean' ? input.sampleMode : prev.sampleMode,
     thanksAsComment: typeof input.thanksAsComment === 'boolean' ? input.thanksAsComment : prev.thanksAsComment,
+    thanksFooter: typeof input.thanksFooter === 'boolean' ? input.thanksFooter : (prev.thanksFooter ?? false),
   };
 }

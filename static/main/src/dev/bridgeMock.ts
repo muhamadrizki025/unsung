@@ -85,8 +85,11 @@ const handlers: Record<string, Handler> = {
   },
   refreshTeams: async (s) => {
     await s.getSettings();
-    return { source: 'sample', teams: 3 };
+    const r = { at: new Date().toISOString(), source: 'teamwork-graph', teams: 3, fromGraph: 8, fromProjects: 0, graphAttempted: true };
+    await repo.setKv('teams:last', r);
+    return r;
   },
+  refreshTeamsIfStale: async () => ({ refreshed: false }),
 };
 
 const latency = () => new Promise((r) => setTimeout(r, Number(params.get('latency') ?? 120)));

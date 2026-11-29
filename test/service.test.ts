@@ -107,6 +107,14 @@ describe('UnsungService with live data', () => {
     expect(r).toMatchObject({ posted: true, simulated: false });
     expect(posted[0].issueKey).toBe('PAY-212');
     expect(JSON.stringify(posted[0].adf)).toContain(`"id":"${PERSONAS.priya.id}"`);
+    expect(JSON.stringify(posted[0].adf)).not.toContain('Credited with Unsung');
+  });
+
+  it('adds the credit line only when the admin opted in', async () => {
+    await svc(repo).saveSettings({ ...(await repo.getSettings()), thanksFooter: true });
+    await svc(repo, PERSONAS.diego.id, false).thank('PAY-212', PERSONAS.priya.id);
+    expect(JSON.stringify(posted[0].adf)).toContain('Credited with Unsung');
+    expect(sanitizeSettings({}).thanksFooter).toBe(false);
   });
 
   it('refuses self-thanks', async () => {

@@ -1,3 +1,4 @@
+import { isSampleUrl } from '../../../../src/engine/sampleSite';
 import type { HelpEvent, Person } from '../api';
 import { ConfidenceDots, KindIcon, KIND_LABEL, firstName, relTime } from './ui';
 
@@ -63,7 +64,11 @@ export function Receipt({
         ))}
       </ul>
       <div className="u-receipt-foot">
-        {event.url ? (
+        {event.url && isSampleUrl(event.url) ? (
+          <span className="u-chip sample-link" title="Sample data: this receipt points to a fictional site, so there is nothing to open.">
+            Sample link · {where}
+          </span>
+        ) : event.url ? (
           <a href={event.url} target="_blank" rel="noreferrer">
             Open {where} ↗
           </a>

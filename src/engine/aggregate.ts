@@ -257,8 +257,10 @@ export function eventsFor(events: HelpEvent[], accountId: AccountId, role: 'give
 /** Go-to helpers for a topic: matches project/space key or words in titles and receipts. */
 export function goToHelpers(events: HelpEvent[], people: Person[], topic: string, limit = 3): { accountId: AccountId; displayName: string; count: number; examples: HelpEvent[] }[] {
   const words = topic.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 2);
+  const everything = !topic.trim();
   const matches = events.filter((e) => {
     if (e.status === 'not-help') return false;
+    if (everything) return true;
     if (e.container.toLowerCase() === topic.toLowerCase()) return true;
     const hay = `${e.sourceTitle} ${e.sourceKey} ${e.container} ${e.receipt.quotes.map((q) => q.text).join(' ')}`.toLowerCase();
     return words.length > 0 && words.some((w) => hay.includes(w));

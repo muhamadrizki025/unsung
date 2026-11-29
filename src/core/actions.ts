@@ -98,14 +98,18 @@ export async function helpReceived(s: UnsungService, p: ActionPayload) {
 }
 
 export async function goToHelpers(s: UnsungService, p: ActionPayload) {
+  // No topic = the go-to helpers across everything the viewer can see.
   const topic = str(p.topic);
-  if (!topic) return { error: 'Give a topic word, a Jira project key or a Confluence space key.' };
   const list = await s.goToHelpers(topic, win(p.window, 'quarter'));
   const { names, sample } = await s.directory();
   const helpers = list.map((h) => ({ name: h.displayName, accountId: h.accountId, timesHelped: h.count, examples: h.examples.map((e) => brief(e, names)) }));
   return {
-    topic,
-    ...frame(sample, helpers.flatMap((h) => h.examples), `Nobody has helped on "${topic}" in this window. Try a project key or a broader word.`),
+    topic: topic || 'everything',
+    ...frame(
+      sample,
+      helpers.flatMap((h) => h.examples),
+      topic ? `Nobody has helped on "${topic}" in this window. Try a project key, a broader word, or no topic.` : 'No help found in this window yet. An admin can run the first scan or seed the demo project in Unsung settings.',
+    ),
     helpers,
   };
 }
