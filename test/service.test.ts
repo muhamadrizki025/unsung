@@ -35,8 +35,8 @@ describe('UnsungService in sample mode', () => {
   it('bootstraps with personas, teams and data', async () => {
     const b = await svc(repo).bootstrap();
     expect(b).toMatchObject({ sampleMode: true, hasData: true, canSeeBalance: true, defaultPersona: PERSONAS.priya.id });
-    expect(b.personas).toHaveLength(8);
-    expect(b.teams).toEqual(['Payments', 'Platform', 'Customer Care']);
+    expect(b.personas).toHaveLength(9);
+    expect(b.teams).toEqual(['Payments', 'Platform', 'Customer Care', 'People Ops']);
   });
 
   it('serves the overview with the spotlight reveal', async () => {
@@ -131,7 +131,7 @@ describe('UnsungService with live data', () => {
 
   it('limits the balance view to admins by default', async () => {
     await expect(svc(repo, PERSONAS.mei.id, false).balance('sprint')).rejects.toMatchObject({ code: 'forbidden' });
-    expect((await svc(repo).balance('sprint')).length).toBe(3);
+    expect((await svc(repo).balance('sprint')).length).toBe(4);
   });
 
   it('only people involved (or admins) can mark not-help', async () => {

@@ -4,6 +4,14 @@ import { Avatar, EmptyState, Skeleton, teamColor } from '../components/ui';
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
+/** Half-filled circle: one side carries more than its share. */
+const LoadIcon = () => (
+  <svg className="u-alert-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" />
+  </svg>
+);
+
 export function Balance({ window }: { window: WindowKey }) {
   const { data, loading, error } = useAsync(() => api.balance(window), [window]);
   if (loading && !data)
@@ -68,15 +76,16 @@ export function Balance({ window }: { window: WindowKey }) {
               ))}
               {t.alerts.map((a) => (
                 <div className="u-alert" role="note" key={a.accountId + a.kind}>
-                  <span aria-hidden="true">◐</span>
+                  <LoadIcon />
                   <span>
-                    <b>{a.kind === 'unblock-concentration' ? 'Concentration' : 'Invisible load'}:</b> {a.message} Consider spreading the load, and make sure their review reflects it.
+                    <b>{a.kind === 'unblock-concentration' ? 'Concentration' : 'Invisible load'}:</b> {a.message}{' '}
+                    {a.kind === 'unblock-concentration' ? 'Consider spreading the load, and make sure their review reflects it.' : 'Consider spreading the load.'}
                   </span>
                 </div>
               ))}
               {t.alerts.length === 0 ? (
                 <p className="u-subtlest" style={{ fontSize: 12, margin: '10px 0 0' }}>
-                  {t.totalHelp < 3 ? `Only ${t.totalHelp} help ${t.totalHelp === 1 ? 'event' : 'events'} in this window: too little to compare. Try a longer window.` : 'Help is spread evenly here.'}
+                  {!t.enoughData ? `Only ${t.totalHelp} help ${t.totalHelp === 1 ? 'event' : 'events'} in this window: too little to compare. Try a longer window.` : 'Help is spread evenly here.'}
                 </p>
               ) : null}
             </div>

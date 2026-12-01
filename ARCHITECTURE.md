@@ -16,7 +16,7 @@
 | Layer | Path | Forge imports? | Notes |
 |---|---|---|---|
 | Engine | `src/engine/` | **none** | Pure TypeScript. Normalisers, detectors, guards, aggregates, privacy, writers. Fully unit-tested over realistic REST fixtures. |
-| Sample data | `src/sample/` | none | Raw Jira REST v3 / Confluence REST v2 shaped payloads for 8 personas, 3 teams, ~2 sprints, including planted noise. Run through the real engine. |
+| Sample data | `src/sample/` | none | Raw Jira REST v3 / Confluence REST v2 shaped payloads for 9 personas on 4 teams (Payments, Platform, Customer Care, People Ops), ~2 sprints, including planted noise. Run through the real engine. |
 | Application | `src/core/` | none | `UnsungService` (every use case), `Repo` port + `MemoryRepo`, settings sanitiser, `dispatch.ts` (the one resolver table + error mapping + storage fallback, shared by Forge and the harness), `actions.ts` (Rovo/MCP result shaping), `demoSeed.ts` (demo project seeder over a `JiraClient` port). Runs in Forge, in vitest and in the browser harness. |
 | Forge adapters | `src/services/` | yes | `ForgeRepo` (Forge SQL tables + KVS), Jira/Confluence/TWG clients, viewer permission checker, writer (comment, Confluence draft), ingestion jobs. |
 | Entry points | `src/index.ts` | yes | UI resolver, queue consumer, product triggers, nightly scheduled trigger, five Rovo action handlers. |
@@ -50,8 +50,10 @@ Sample rows carry `sample = 1` and never mix with live rows; "Switch to live dat
 
 ## Robustness on a judge's site
 
-- **Jira-only.** `detectProducts()` probes `GET /wiki/api/v2/spaces?limit=1` asApp (404/throw = no Confluence; 401/403 = present),
-  cached 10 min. Without Confluence the backfill never enqueues Confluence jobs, Confluence triggers are no-ops, the permission
+- **Jira-only.** `detectProducts()` probes `GET /wiki/api/v2/spaces?limit=1` asApp and reads the status with
+  `productsFromConfluenceProbe()` (`src/core/products.ts`): 2xx = `on`; 401/403 = `not-installed` (the site has Confluence but
+  the app was installed on Jira only, so it cannot read pages; treated as off and the UI/admin say how to install it there);
+  anything else = `absent`. Cached 10 min. Without Confluence the backfill never enqueues Confluence jobs, Confluence triggers are no-ops, the permission
   checker treats pages as not visible (redacted, never an error), and saving a self-review explains "copy the markdown instead".
   A Confluence failure during a scan is recorded in the scan message and never fails the Jira scan. `compatibility.confluence.required: false`.
 - **Storage.** `ForgeRepo` wraps every SQL/KVS call; a failed migration or query throws `StorageError` and the migration retries
@@ -102,8 +104,11 @@ in-memory fake Jira through the real normaliser and detectors and asserts exactl
   self-review/thank-you writers, sample-dataset invariants (noise never credited), and the service over `MemoryRepo`.
 - Fixtures in `test/fixtures/` mirror real REST payloads (offsets like `+0700`, ADF mentions/emoji/code blocks,
   bot comments, link-based blockers, reassigned issues, Confluence version histories).
-- `scripts/validate-manifest.cjs` runs the Forge CLI's own manifest validator offline.
-- `scripts/screenshot.mjs` drives the harness build with Playwright at 1440×900 and 390×844 (24 states, including welcome,
+- `scripts/validate-manifest.cjs` runs the Forge CLI's own manifest validator offline (or a standalone `@forge/manifest`
+  via `FORGE_MANIFEST_MODULE`).
+- `eval/` (`npm run eval`): 63 hand cases plus a seeded synthetic generator (`eval/synth.ts`, 3 × 400 threads, disjoint
+  wording per split, a cast of its own). See `docs/EVAL.md` for the protocol and why only held-out B is quoted.
+- `scripts/screenshot.mjs` drives the harness build with Playwright at 1440×900 and 390×844 (26 states, including welcome,
   low data, storage fallback, Jira-only and the seed flow), runs axe-core on each, writes `docs/a11y-report.json`, and fails on
   page errors, horizontal overflow or serious/critical accessibility violations.
 - UI performance: each module and the d3-force graph are lazy chunks; the issue panel never downloads the graph or settings.

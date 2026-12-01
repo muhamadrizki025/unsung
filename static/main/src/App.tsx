@@ -38,7 +38,7 @@ function SampleRibbon({ isAdmin, onLive, preview }: { isAdmin: boolean; onLive: 
     <div className="u-sample" role="note">
       <span className="u-sample-tag">Sample data</span>
       <span>
-        <strong>8 fictional people on 3 teams</strong>, two sprints of Jira and Confluence activity, run through the real detection engine. Real scans never mix with it.
+        <strong>9 fictional people on 4 teams</strong> (engineering, support and People Ops), two sprints of Jira and Confluence activity, run through the real detection engine. Real scans never mix with it.
       </span>
       <span className="u-spacer" />
       {isAdmin && !preview ? (
@@ -185,7 +185,7 @@ function GlobalPage({ toast }: { toast: (m: string) => void }) {
             <Privacy toast={toast} />
           )}
         </Suspense>
-        {!b.products.confluence ? <div style={{ marginTop: 16 }}><JiraOnlyNote /></div> : null}
+        {!b.products.confluence ? <div style={{ marginTop: 16 }}><JiraOnlyNote products={b.products} /></div> : null}
       </div>
       </main>
       {seeding ? (

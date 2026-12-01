@@ -51,6 +51,11 @@ export interface Writer {
 export interface Products {
   /** Confluence is on this site and reachable by the app. False on Jira-only installs. */
   confluence: boolean;
+  /**
+   * Why: 'on'; 'not-installed' = the site has Confluence but the app was installed on Jira only;
+   * 'absent' = no Confluence on the site. Missing = unknown (older callers), read `confluence`.
+   */
+  confluenceState?: 'on' | 'not-installed' | 'absent';
 }
 
 export interface ServiceDeps {

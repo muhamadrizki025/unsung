@@ -19,6 +19,7 @@ Every Jira report counts what people *own*: tickets closed, story points, pages 
 ## Who it's for
 - **Employees:** a self-review drafted from linked evidence in seconds, private until shared.
 - **Managers and HR:** see invisible load before burnout and before calibration, with shares only and never a ranking.
+- **Not just engineers:** glue work happens in every business team. In the sample, IT unblocks People Ops on a benefits-enrolment bug before a deadline, Support writes the candidate notice HR needed during an outage, and HR answers a new support hire's leave question, each with its receipt.
 - **Everyone:** say thanks where the help happened.
 
 Consent comes first: anyone can opt out (in the app, the agent and MCP), receipts only show quotes from issues and pages the viewer can open, and there is no "least helpful" view anywhere.
@@ -36,14 +37,15 @@ Consent comes first: anyone can opt out (in the app, the agent and MCP), receipt
 ## How it's built
 - **Forge, Runs on Atlassian:** Custom UI (React + Vite) for a global page, issue panel, admin page and personal settings page, from one lazily-split bundle; resolvers; **Forge SQL** for events, people, teams, tickets and thanks (with migrations); **Forge KVS** for settings and per-stream scan state; an **async event queue** for the resumable 90-day backfill; **product triggers** for live updates; a nightly scheduled trigger; `rovo:agent`, `rovo:skill`, `action` and `rovo:mcp` modules. No external egress, no Forge LLM.
 - **A pure TypeScript engine** (no Forge imports) that normalises Jira REST v3 issues, changelogs and comments (ADF) and Confluence v2 page versions and comments into timelines, runs the detectors with guards, and attaches receipts. The same engine runs in Forge, in vitest and in the browser harness.
-- **Measured, not guessed:** on 63 hand-labelled threads (35 with real help, 28 traps such as "any ETA?", "+1", "thanks in advance", counter-questions, bot replies and self-answers), precision **0.95** and recall **0.85** overall (Unblocked 0.92 / 0.86, Answered 0.94 / 0.80, Cared for docs 1.00 / 1.00); 2 of the 28 traps earned credit. Honest caveat: one unblock rule was tightened after the first run of this set (that run scored 0.83 precision), so 0.95 is in-sample. `npm run eval` prints the table and every error ([docs/EVAL.md](EVAL.md)).
+- **Measured, not guessed:** a seeded generator writes 400-thread splits from 20 scenarios (honest help of each kind, and noise: "thanks in advance", counter-questions, self-answers, bot replies, small talk, status pings, "no idea, ask Legal", "I'll get back to you", "I'm also blocked", owner and bot page edits), in English and Indonesian with Javanese and Sundanese thanks, using a cast separate from the sample data. On the **blind held-out split** (wording written after every fix, run once): precision **0.84**, recall **0.86**, **38 false credits on 184 noise-only threads** (Unblocked 0.93 / 0.89, Answered 0.70 / 0.77, Cared for docs 1.00 / 1.00). Answered is the weak signal and I say so; every credit is a receipt with its quote and a one-click **Not help?**. The doc also shows the round where my fixes improved the dev split and made the held-out split *worse* ([docs/EVAL.md](EVAL.md)). Synthetic and written by one person: a stress test, not a field study.
 - **Teamwork Graph:** Atlassian Teams are read as the signed-in user through the curated `atlassianUserInTeams` query, so there is nothing to register or configure; a persisted Cypher query key is an optional override. Graph teams always win: the Jira-project fallback only fills people with no Atlassian Team and never overwrites one on later scans.
 - **Rovo:** actions return structured receipts (`receiptId`, `link`, named quotes, `dataSource: live|sample`) and the prompt and skill forbid any claim without a receipt link; restricted items carry no text at all. Every conversation starter is tested to return linked receipts on both the sample data and the seeded demo.
-- **Testing:** 176 vitest tests over realistic REST fixtures (offsets like `+0700`, ADF mentions and emoji, bots, reassigned issues, link-based blockers), an in-memory **fake Jira** that replays a seeded project through the real normaliser, concurrent-scan tests, the Forge CLI's own manifest validator offline, and a Playwright + axe-core harness that screenshots 24 states at 1440×900 and 390×844 with zero serious or critical accessibility findings. The main bundle is 93 kB gzipped, with the graph and each view loaded on demand.
+- **Testing:** 220 vitest tests over realistic REST fixtures (offsets like `+0700`, ADF mentions and emoji, bots, reassigned issues, link-based blockers), an in-memory **fake Jira** that replays a seeded project through the real normaliser, concurrent-scan tests, the Forge CLI's own manifest validator offline, and a Playwright + axe-core harness that screenshots 26 states at 1440×900 and 390×844 with zero serious or critical accessibility findings. The main bundle is 93 kB gzipped, with the graph and each view loaded on demand.
 
 ## Challenges I ran into
 - **A judge's site usually has one user, and Unsung never credits self-help.** So the demo project writes real issues, links and transitions, and tags each comment with a visible author marker (`[Unsung demo · Priya]`). Markers work only on `unsung-demo` issues and can never move credit to a real account. With two real users, no markers are needed (see testing step 3b).
 - **Precision over recall.** "Thanks in advance", a reply that is itself a question, a status ping on a blocked issue, an unblocking comment that also answered a question (counted once), a pair of people chatting all day (capped): each became a guard with a test, and the eval set keeps them honest.
+- **Fixes that only fit the data you looked at.** My first round of fixes from the scale eval took the dev split to 1.00 and moved the held-out split from 0.79 to 0.77. Phrase lists don't generalise; rules about how people decline, defer and chat do. That is why the published number comes from a split written after the fixes.
 - **Jira's link direction.** `inwardIssue`/`outwardIssue` are easy to flip, so the seeder verifies the link it created from the blocked issue's point of view and corrects it.
 - **Forge constraints.** 25-second resolvers (the seeder runs in bounded, resumable steps), the asUser-only Teamwork Graph (teams refresh when someone opens the app, at most every 12 hours, not from the nightly job), two scan streams running in parallel (each writes its own status so neither overwrites the other), and Forge SQL provisioning on a fresh install (reads fall back to a clearly flagged, read-only sample preview; writes say plainly that storage isn't ready).
 - **Not turning recognition into surveillance.** Every design decision went through "would this feel like monitoring?": no ranking, opt-out everywhere (UI, agent, MCP), permission-aware receipts, and the balance view limited to admins by default.
@@ -51,8 +53,8 @@ Consent comes first: anyone can opt out (in the app, the agent and MCP), receipt
 ## Accomplishments that I'm proud of
 - Every number on screen opens a quote and a link, and so does every sentence the Rovo agent writes.
 - The reveal works on a judge's empty site in about two minutes: install → **Seed demo project** → the same "closed 1 ticket… helped 3 people on 3 teams" moment, computed live from Jira.
-- A published precision number with its own failure list, instead of "trust me".
-- A Jira-only install never errors or contradicts itself: Confluence work is skipped, doc signals and Confluence drafts are switched off with a clear note, and they turn on by themselves when Confluence appears.
+- A published precision number from a blind held-out set, with its failure list and the round that went wrong, instead of "trust me".
+- A Jira-only install never errors or contradicts itself: Confluence work is skipped, doc signals and Confluence drafts are switched off with a clear note, and they turn on by themselves when Confluence appears. If the site has Confluence but Unsung was installed on Jira only, it says exactly that and how to fix it, instead of claiming Confluence works.
 
 ## What I learned
 - Deterministic rules plus good receipts beat a model guessing at "helpfulness": people trust what they can verify, and judges can test it.
@@ -62,7 +64,7 @@ Consent comes first: anyone can opt out (in the app, the agent and MCP), receipt
 
 ## What's next
 - More signals: triage hygiene for others (acceptance criteria, duplicates linked), Confluence inline-comment resolution, PR reviews via the Teamwork Graph when connectors exist.
-- A held-out eval set from real (consented, anonymised) threads.
+- A held-out eval set from real (consented, anonymised) threads, and an Answered signal that weighs what the reply says over the asker's "thanks".
 - A weekly "Unsung digest" for teams, opt-in.
 - Writing help back into the Teamwork Graph so other apps and agents can use it.
 - Marketplace listing, with a separate unlicensed build for installation links.
@@ -85,7 +87,7 @@ Atlassian Forge · Custom UI · Forge SQL · Forge KVS · Forge async events (qu
 2. In Jira, open **Apps → Unsung**. A three-step welcome explains what Unsung finds, how it proves it, and the privacy promise. Click **Got it**.
 
 ### 2. See it instantly: sample-data mode (1 minute)
-1. On the empty state click **Explore with sample data**. A yellow **Sample data** ribbon marks the mode: 8 fictional people on 3 teams, two sprints of Jira and Confluence activity in raw REST format, pushed through the same detection engine. It never mixes with live data. Receipt links in this mode are labelled **Sample link** and are not clickable, because the sample site is fictional.
+1. On the empty state click **Explore with sample data**. A yellow **Sample data** ribbon marks the mode: 9 fictional people on 4 teams (engineering, support and People Ops), two sprints of Jira and Confluence activity in raw REST format, pushed through the same detection engine. It never mixes with live data. Receipt links in this mode are labelled **Sample link** and are not clickable, because the sample site is fictional.
 2. Try **Help map** (the reveal, graph, receipts; switch *This sprint / 30 days / Quarter*), **My Unsung** (pick a person, read the self-review draft), **Team balance** and **Privacy** (opt out).
 3. Open any Jira issue and expand **Who helped here**. In sample mode it shows sample issue PAY-212. Click **Thank Priya**, add a note, confirm: in sample mode nothing is posted.
 
@@ -117,5 +119,6 @@ Then, on a seeded issue: "Thank everyone who helped on <issue key>" (the agent s
 
 ### What to expect on an unusual site
 - **Jira only:** a note says Confluence isn't on the site; doc signals and Confluence drafts are off, the "Docs cared for" tile is hidden, and nothing errors.
+- **Confluence on the site, but Unsung installed on Jira only** (the link above installs on Jira): Unsung settings says *"Confluence: app not installed"* and treats Confluence as off instead of failing quietly. Installing Unsung on the site's Confluence as well switches doc signals on.
 - **Very little activity:** a banner shows how many moments were found and offers sample data or the demo seed.
 - **Storage still provisioning right after install:** a banner explains it and shows a read-only sample preview; try again after a few minutes.

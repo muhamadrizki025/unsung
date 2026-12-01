@@ -31,20 +31,20 @@ export const CAST = {
 export const BOT: Persona = { id: id('bot'), displayName: 'Automation for Jira', team: '', role: 'bot', joinedDaysAgo: 3000, accountType: 'app' };
 export type Slug = keyof typeof CAST | 'bot';
 
-export interface Expected {
+export interface Expected<S extends string = Slug> {
   kind: SignalKind;
-  helper: Slug;
-  helped: Slug;
+  helper: S;
+  helped: S;
   tags?: SignalTag[];
 }
-export interface EvalCase {
+export interface EvalCase<S extends string = Slug> {
   id: string;
   /** What a reader sees in the thread, and why it is (or is not) help. */
   note: string;
   trap?: boolean;
   jira?: JiraIssue;
   page?: RawPage;
-  expect: Expected[];
+  expect: Expected<S>[];
 }
 
 const { nadia, omar, jun, sofia, rina, kai, maya, theo, luis } = CAST;

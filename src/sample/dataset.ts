@@ -1,5 +1,5 @@
 /**
- * Labelled SAMPLE dataset: 8 people on 3 teams over ~2 sprints, written as raw Jira / Confluence
+ * Labelled SAMPLE dataset: 9 people on 4 teams (engineering, support and People Ops) over ~2 sprints, written as raw Jira / Confluence
  * REST payloads. It is run through the real normalizers + detectors, so sample mode exercises the
  * same code path as a live scan. Includes deliberate noise that must NOT be credited.
  */
@@ -9,7 +9,7 @@ import { issue, m, makeClock, mentionHtml, page, resetSeq, type Persona, type Ra
 
 const id = (n: string): string => `712020:${n}`;
 
-export const TEAMS = ['Payments', 'Platform', 'Customer Care'] as const;
+export const TEAMS = ['Payments', 'Platform', 'Customer Care', 'People Ops'] as const;
 
 export const PERSONAS = {
   priya: { id: id('a3f1c9d2-priya'), displayName: 'Priya Raman', team: 'Payments', role: 'Senior engineer', joinedDaysAgo: 610 },
@@ -20,6 +20,7 @@ export const PERSONAS = {
   bayu: { id: id('f62a0d4c-bayu'), displayName: 'Bayu Pratama', team: 'Platform', role: 'Platform engineer', joinedDaysAgo: 190 },
   grace: { id: id('a7d93c61-grace'), displayName: 'Grace Okafor', team: 'Customer Care', role: 'Support lead', joinedDaysAgo: 720 },
   lena: { id: id('b8f05e32-lena'), displayName: 'Lena Fischer', team: 'Customer Care', role: 'Support specialist (new joiner)', joinedDaysAgo: 31 },
+  sari: { id: id('c3a71f48-sari'), displayName: 'Sari Wulandari', team: 'People Ops', role: 'HR business partner', joinedDaysAgo: 950 },
 } satisfies Record<string, Persona>;
 
 export const BOT: Persona = { id: id('automation-bot'), displayName: 'Automation for Jira', team: '', role: 'bot', joinedDaysAgo: 2000, accountType: 'app' };
@@ -42,7 +43,7 @@ export { SAMPLE_SITE };
 export function buildSampleDataset(anchor: Date = new Date()): SampleDataset {
   resetSeq();
   const c = makeClock(anchor);
-  const { priya, diego, mei, ana, tomas, bayu, grace, lena } = PERSONAS;
+  const { priya, diego, mei, ana, tomas, bayu, grace, lena, sari } = PERSONAS;
   const issues: JiraIssue[] = [];
   const pages: RawPage[] = [];
 
@@ -352,6 +353,61 @@ export function buildSampleDataset(anchor: Date = new Date()): SampleDataset {
     }),
   );
 
+  // ───────────── People Ops ─────────────
+  issues.push(
+    issue({
+      key: 'PEOPLE-31',
+      summary: 'Benefits enrolment rejects new joiners before Friday cut-off',
+      reporter: sari,
+      assignee: sari,
+      created: c(11, 8),
+      status: 'Done',
+      statusCategory: 'done',
+      resolved: c(8, 15),
+      changes: [
+        { by: sari, at: c(10, 9), field: 'Flagged', from: null, to: 'Impediment' },
+        { by: sari, at: c(9, 11), field: 'Flagged', from: 'Impediment', to: null },
+      ],
+      comments: [
+        { by: sari, at: c(10, 9, 5), text: 'Flagged: the benefits portal rejects the enrolment for Mei and Lena because their start dates look like they are in the future. Enrolment closes on Friday and they lose cover for a month if we miss it.' },
+        { by: bayu, at: c(9, 9), text: `${m(sari)} the HR sync sends start dates as UTC midnight, so anyone who starts on a Monday in Jakarta shows up as Sunday. I patched the sync to send local dates and re-ran it for this month's joiners; both records validate now.` },
+        { by: sari, at: c(9, 11, 10), text: `Both are enrolled before the cut-off. Terima kasih ${m(bayu)} 🙏` },
+      ],
+    }),
+    issue({
+      key: 'PEOPLE-34',
+      summary: 'Candidate comms during the checkout outage',
+      reporter: sari,
+      assignee: sari,
+      created: c(4, 8),
+      status: 'Done',
+      statusCategory: 'done',
+      resolved: c(3, 16),
+      comments: [
+        { by: sari, at: c(4, 9), text: 'How should we word the notice to candidates whose onsite interviews tomorrow depend on the payments demo? I do not want to overpromise.' },
+        { by: grace, at: c(4, 10, 30), text: `${m(sari)} use our customer incident template minus the status page link: say what is affected, that the panel still goes ahead, and when they will hear from you next. I put a candidate version in the shared macros folder.` },
+        { by: sari, at: c(4, 11), text: 'Used it word for word, thanks Grace!' },
+      ],
+    }),
+  );
+  issues.push(
+    issue({
+      key: 'SUP-53',
+      summary: 'First-month leave question',
+      reporter: lena,
+      assignee: lena,
+      created: c(6, 9),
+      status: 'Done',
+      statusCategory: 'done',
+      resolved: c(6, 13),
+      comments: [
+        { by: lena, at: c(6, 10), text: 'Can I take a half day of leave in my first month, or do I have to wait until probation ends?' },
+        { by: sari, at: c(6, 11), text: `${m(lena)} yes: leave accrues from day one and half days are fine. Book it in the HR portal under Annual leave with Grace as approver; probation does not block leave.` },
+        { by: lena, at: c(6, 12), text: 'Perfect, thanks Sari!' },
+      ],
+    }),
+  );
+
   // ───────────── Confluence ─────────────
   const runbookV1 = `<h2>Rollback</h2><p>To roll back a payments deploy, run the Jenkins job payments-rollback with the previous build number.</p><p>Then post in #payments-oncall.</p><h2>Escalation</h2><p>Page the Payments secondary if the error rate stays above 2% for 10 minutes.</p>`;
   const runbookV2 = `<h2>Rollback</h2><p>Payments deploys moved to Argo CD in October. To roll back, open the payments-api application in Argo CD, choose History and rollback, and pick the last healthy revision.</p><p>Do not use the old Jenkins payments-rollback job: it no longer has deploy rights and fails silently.</p><p>Confirm the rollout with kubectl argo rollouts status payments-api and watch the refund error rate dashboard for five minutes.</p><p>Then post in #payments-oncall.</p><h2>Escalation</h2><p>Page the Payments secondary if the error rate stays above 2% for 10 minutes.</p>`;
@@ -445,9 +501,10 @@ export function buildSampleDataset(anchor: Date = new Date()): SampleDataset {
     [bayu.id]: [2, 3, 5, 6, 9, 10, 13, 17, 26, 48],
     [grace.id]: [1, 3, 6, 8, 11, 14, 20, 31, 52],
     [lena.id]: [1, 2, 4, 5, 7, 9, 12, 13, 19],
+    [sari.id]: [3, 8, 9, 16, 27, 40, 64],
   };
   const tickets: TicketClose[] = [];
-  const prefix: Record<string, string> = { Payments: 'PAY', Platform: 'PLAT', 'Customer Care': 'SUP' };
+  const prefix: Record<string, string> = { Payments: 'PAY', Platform: 'PLAT', 'Customer Care': 'SUP', 'People Ops': 'PEOPLE' };
   let n = 100;
   for (const p of Object.values(PERSONAS)) {
     for (const d of closes[p.id]) tickets.push({ accountId: p.id, issueKey: `${prefix[p.team]}-${n++}`, resolvedAt: new Date(c(d, 15)).toISOString() });

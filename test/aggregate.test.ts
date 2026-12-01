@@ -29,7 +29,7 @@ describe('summarize', () => {
     expect(e).toMatchObject({ weight: 3, crossTeam: false });
     expect(e!.kinds.sort()).toEqual(['answer', 'doc-care', 'unblock']);
     expect(o.graph.edges.filter((x) => x.crossTeam).length).toBeGreaterThan(3);
-    expect(o.teams).toEqual(['Customer Care', 'Payments', 'Platform']);
+    expect(o.teams).toEqual(['Customer Care', 'Payments', 'People Ops', 'Platform']);
   });
   it('totals add up', () => {
     const { byKind, events } = o.totals;
@@ -56,7 +56,9 @@ describe('teamBalance', () => {
     const o = overview('sprint');
     const care = teamBalance(o, s.events).find((b) => b.team === 'Customer Care')!;
     expect(care.alerts).toEqual([]);
-    expect(care.totalHelp).toBeLessThan(3); // too little data to judge, the UI says so
+    expect(care.totalHelp).toBeLessThan(5); // under the 5-event minimum: too little data to judge, the UI says so
+    expect(care.enoughData).toBe(false);
+    expect(teamBalance(o, s.events).find((b) => b.team === 'Payments')!.enoughData).toBe(true);
   });
 });
 

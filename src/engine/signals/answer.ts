@@ -5,7 +5,7 @@
  * from X acknowledging it afterwards ("thanks", "that worked", 🙏, "makasih"…).
  */
 import type { EngineContext, HelpEvent, TextItem, Timeline } from '../types';
-import { clamp01, hoursBetween, humanDuration, isQuestion, isSubstantive, isThanks, mentionsName, quote, wordCount } from '../text';
+import { clamp01, hoursBetween, humanDuration, isNonAnswer, isQuestion, isSmallTalk, isSubstantive, isThanks, mentionsName, quote, wordCount } from '../text';
 import { firstName, isBot, nameOf, withTeams } from './common';
 
 export function detectAnswers(t: Timeline, ctx: EngineContext): HelpEvent[] {
@@ -16,7 +16,7 @@ export function detectAnswers(t: Timeline, ctx: EngineContext): HelpEvent[] {
 
   for (let i = 0; i < cs.length; i++) {
     const q = cs[i];
-    if (isBot(ctx, q.authorId) || !isQuestion(q.text)) continue;
+    if (isBot(ctx, q.authorId) || !isQuestion(q.text) || isSmallTalk(q.text)) continue;
     const askerId = q.authorId;
 
     // Find the reply: first threaded reply, else first reply mentioning the asker, else next speaker.
@@ -30,6 +30,7 @@ export function detectAnswers(t: Timeline, ctx: EngineContext): HelpEvent[] {
       threaded ?? mentioning ?? (nextSpeaker && nextSpeaker.authorId !== askerId && later.includes(nextSpeaker) ? nextSpeaker : undefined);
     if (!reply || credited.has(reply.id) || wordCount(reply.text) < 5) continue;
     if (isQuestion(reply.text) && !isSubstantive(reply.text)) continue; // a counter-question isn't an answer
+    if (isNonAnswer(reply.text)) continue; // "no idea, ask Legal" / "I'll check and get back to you"
 
     const ackDeadline = Date.parse(reply.createdAt) + cfg.ackWindowDays * 86_400_000;
     const helperName = nameOf(ctx, reply.authorId);

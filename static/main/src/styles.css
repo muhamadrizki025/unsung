@@ -242,6 +242,9 @@ a:hover { text-decoration: underline; }
 .u-facts { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed color-mix(in srgb, var(--u-paper-text) 30%, transparent); font-family: var(--u-mono); font-size: 11.5px; line-height: 18px; display: grid; gap: 1px; }
 .u-facts li { display: flex; gap: 8px; }
 .u-facts li::before { content: '›'; color: var(--u-glow-strong); font-weight: 700; }
+.u-receipt.dense { padding: 12px 14px 10px; }
+.u-receipt.dense .u-quote-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.u-receipt.dense .u-receipt-foot { margin-top: 6px; }
 .u-receipt-foot { display: flex; gap: 10px; align-items: center; margin-top: 10px; font-size: 12px; flex-wrap: wrap; }
 .u-conf { display: inline-flex; gap: 3px; align-items: center; }
 .u-conf i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--u-paper-text) 20%, transparent); }
@@ -270,6 +273,7 @@ a:hover { text-decoration: underline; }
 .u-bal-fill.tix { background: var(--u-border-bold); }
 .u-alert { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--u-warning-bg); color: var(--u-text); font-size: 13px; margin-top: 10px; }
 .u-alert b { color: var(--u-warning-text); }
+.u-alert-icon { flex: none; margin-top: 2px; color: var(--u-warning-text); }
 
 /* ───────── issue panel ───────── */
 .u-helper { border: 1px solid var(--u-border); border-radius: 12px; padding: 12px; display: grid; gap: 10px; background: var(--u-surface-raised); }

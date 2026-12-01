@@ -1,14 +1,15 @@
 {
   "generatedBy": "scripts/screenshot.mjs (axe-core)",
   "shots": {
-    "home-desktop": [],
-    "home-mobile": [],
-    "home-dark-desktop": [],
-    "me-desktop": [],
-    "me-mobile": [],
+    "admin-desktop": [],
     "balance-desktop": [],
     "balance-mobile": [],
-    "privacy-desktop": [],
+    "confluence-not-installed-admin": [],
+    "empty-desktop": [],
+    "home-compact-desktop": [],
+    "home-dark-desktop": [],
+    "home-desktop": [],
+    "home-mobile": [],
     "issue-panel": [
       {
         "id": "page-has-heading-one",
@@ -30,18 +31,19 @@
       }
     ],
     "issue-thank-dialog": [],
-    "admin-desktop": [],
-    "empty-desktop": [],
-    "welcome-desktop": [],
-    "welcome-mobile": [],
-    "low-data-desktop": [],
-    "storage-fallback-desktop": [],
     "jira-only-admin": [],
     "jira-only-me": [],
+    "low-data-desktop": [],
+    "me-desktop": [],
+    "me-mobile": [],
+    "privacy-desktop": [],
     "seed-confirm-dialog": [],
     "seed-needs-project": [],
     "seeded-live-desktop": [],
+    "seeded-live-jira-only": [],
     "seeded-live-mobile": [],
-    "seeded-live-jira-only": []
+    "storage-fallback-desktop": [],
+    "welcome-desktop": [],
+    "welcome-mobile": []
   }
 }

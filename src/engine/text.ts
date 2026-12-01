@@ -34,6 +34,8 @@ const THANKS_PATTERNS: RegExp[] = [
   /\bnailed it\b/i,
   /\bmakasih\b/i,
   /\bterima ?kasih\b/i,
+  /\b(matur )?suwun\b/i, // Javanese
+  /\bnuhun\b/i, // Sundanese
   /\bmantap\b/i,
   /\bberhasil\b/i,
   /\bgracias\b/i,
@@ -44,7 +46,7 @@ const THANKS_PATTERNS: RegExp[] = [
 ];
 
 /** Phrases that look like thanks but are not acknowledgements of help. */
-const FALSE_THANKS: RegExp[] = [/\bthanks? in advance\b/i, /\bno,? thanks\b/i, /\bthanks,? but\b/i, /\btia\b/i];
+const FALSE_THANKS: RegExp[] = [/\bthanks? in advance\b/i, /\bno,? thanks\b/i, /\bthanks,? but\b/i, /\btia\b/i, /\bthanks?( you)? anyway\b/i, /\bthanks?( you)? all the same\b/i, /\bthanks?( you)?,? though\b/i];
 
 export function isThanks(text: string, extraWords: string[] = []): boolean {
   if (FALSE_THANKS.some((r) => r.test(text))) return false;
@@ -54,7 +56,7 @@ export function isThanks(text: string, extraWords: string[] = []): boolean {
 }
 
 const QUESTION_LEAD =
-  /\b(how|why|what|where|when|which|who|does|do|did|is|are|can|could|should|would|will|anyone|any idea|has anyone|is there|gimana|bagaimana|kenapa|apakah|ada yang)\b/i;
+  /\b(how|why|what|where|when|which|who|does|do|did|is|are|can|could|should|would|will|anyone|any idea|has anyone|is there|gimana|bagaimana|kenapa|mengapa|apakah|apa|siapa|kapan|berapa|di ?mana|ke ?mana|bisakah|bolehkah|ada yang)\b/i;
 const HELP_ASK = /\b(help|stuck|blocked on|can't figure|cannot figure|not sure how|need (a hand|help|eyes)|tolong|bingung)\b/i;
 
 /** A comment is a question if it ends a sentence with "?" and has an interrogative, or asks for help explicitly. */
@@ -64,6 +66,54 @@ export function isQuestion(text: string): boolean {
   const hasQMark = /\?(\s|$|["')\]])/.test(t) || t.endsWith('?');
   if (hasQMark && QUESTION_LEAD.test(t)) return true;
   return HELP_ASK.test(t) && (hasQMark || /\b(anyone|someone|siapa)\b/i.test(t));
+}
+
+const HAS_POINTER = /```|`[^`]+`|https?:\/\//;
+/** Opens by saying the replier does not know (English, Indonesian). */
+const NO_KNOWLEDGE =
+  /^\W*((hmm+|wah|duh|sorry|sori|maaf)[,.!]?\s*)?(no idea|not sure|no clue|not a clue|dunno|idk|beats me|couldn'?t tell you|can'?t help (here|with that)|not my (area|department|field|team)|i don'?t know|i have never|never dealt with|((gak|ga|nggak|enggak|tidak|kurang|belum) (tau|tahu)))\b/i;
+/** Promises an answer later instead of giving one. */
+const DEFERRAL = new RegExp(
+  [
+    'get back to you', 'come back to you', 'circle back', 'report back', 'look into it', 'keep you posted',
+    "let me (check|think|look|ask|dig|find out|confirm)",
+    "(i('|’)?ll|i will|we('|’)?ll|we will) (check|ask|find out|dig|look|confirm|follow up|update (this|the ticket|you|here))",
+    '(nanti|besok|akan) (saya|aku|gue|kami) (cek|tanya\\w*|kabari|kabarin|update|info\\w*)',
+    'saya (kabari|kabarin|tanyakan)',
+  ].join('|'),
+  'i',
+);
+
+/** The first sentence that carries content: openers like "Good one." or "Thanks for flagging, Rina." are skipped. */
+function leadSentence(text: string): string {
+  const parts = text.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+  return parts.find((x) => wordCount(x) >= 5) ?? parts[0] ?? '';
+}
+
+/**
+ * A reply that answers nothing: "no idea, ask Legal", or "let me check and get back to you".
+ * A link or code in the reply overrides it (the pointer may well be the answer), and a promise
+ * only counts when it leads the reply ("…the steps are X. I will also update the wiki" is an answer).
+ */
+export function isNonAnswer(text: string): boolean {
+  if (HAS_POINTER.test(text)) return false;
+  return NO_KNOWLEDGE.test(text) || DEFERRAL.test(leadSentence(text));
+}
+
+/** Small talk (weekends, holidays, lunch, birthdays): a question, but not one whose answer is help. */
+const SMALL_TALK =
+  /\b(weekends?|holidays?|vacation|lunch|dinner|coffee|drinks|birthday|watch the (match|game)|match last night|game last night|libur(an)?|makan (siang|malam)|ngopi|ulang tahun)\b/i;
+/** Work words that make "client dinner" or "holiday calendar" a real question. */
+const WORK_CONTEXT = /\b(expense|expenses|reimburs\w*|claim|klaim|budget|policy|kebijakan|client|customer|pelanggan|invoice|payroll|gaji|cuti|leave|calendar|kalender|allowance|tunjangan|approve|approval)\b/i;
+export function isSmallTalk(text: string): boolean {
+  return SMALL_TALK.test(text) && !WORK_CONTEXT.test(text);
+}
+
+/** "I am also blocked by this" / "same problem here": a fellow sufferer, not a helper. */
+const ME_TOO =
+  /\b(i('|’)?m also (blocked|stuck)|i am also (blocked|stuck)|we('|’)?re also (blocked|stuck)|we are also (blocked|stuck)|also (blocked|stuck)|blocked by the same|same (problem|issue|thing) (here|for (me|us)|on our side)|same problem|same issue|me too|same here|same for me|(kena|sama) juga|juga kena)\b/i;
+export function isMeToo(text: string): boolean {
+  return ME_TOO.test(text);
 }
 
 /** A reply is substantive if it carries more than a few words or contains code / links / steps. */

@@ -113,6 +113,21 @@ function PeopleList({ people, selected, onSelect }: { people: PersonSummary[]; s
 
 export function PersonDetail({ accountId, window, names, roles, onChanged, confluence = true }: { accountId: string; window: WindowKey; names: Map<string, string>; roles?: Record<string, string>; onChanged?: () => void; confluence?: boolean }) {
   const [tab, setTab] = useState<'given' | 'received'>('given');
+  const [dense, setDense] = useState(() => {
+    try {
+      return localStorage.getItem('unsung:dense') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleDense = () => {
+    setDense(!dense);
+    try {
+      localStorage.setItem('unsung:dense', dense ? '0' : '1');
+    } catch {
+      // storage may be blocked in the iframe; the toggle still works for this view
+    }
+  };
   const { data, loading, error, reload } = useAsync(() => api.person(accountId, window), [accountId, window]);
   useEffect(() => setTab('given'), [accountId]);
   const notHelp = async (e: HelpEvent) => {
@@ -181,6 +196,10 @@ export function PersonDetail({ accountId, window, names, roles, onChanged, confl
             Received · {data!.received.length}
           </button>
         </div>
+        <span className="u-spacer" />
+        <button type="button" className="u-btn subtle sm" aria-pressed={dense} onClick={toggleDense}>
+          {dense ? 'Full receipts' : 'Compact'}
+        </button>
       </div>
       <div className="u-receipts" role="tabpanel" tabIndex={0} aria-label={`${name}’s receipts`}>
         {list.length === 0 ? (
@@ -188,7 +207,7 @@ export function PersonDetail({ accountId, window, names, roles, onChanged, confl
             Nothing in this window. Try a longer one.
           </p>
         ) : (
-          list.map((e, i) => <Receipt key={e.id} event={e} names={names} onNotHelp={notHelp} style={{ animationDelay: `${Math.min(i, 6) * 0.06}s` }} />)
+          list.map((e, i) => <Receipt key={e.id} event={e} names={names} dense={dense} onNotHelp={notHelp} style={{ animationDelay: `${Math.min(i, 6) * 0.06}s` }} />)
         )}
       </div>
     </section>

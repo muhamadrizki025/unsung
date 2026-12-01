@@ -84,6 +84,8 @@ export interface TeamBalance {
   totalHelp: number;
   totalTickets: number;
   members: BalanceRow[];
+  /** False below the minimum number of help events: no alert is raised and the UI says it is too early to compare. */
+  enoughData: boolean;
   alerts: { accountId: AccountId; displayName: string; share: number; kind: 'unblock-concentration' | 'help-vs-tickets'; message: string }[];
 }
 
@@ -243,7 +245,7 @@ export function teamBalance(overview: Overview, events: HelpEvent[], opts: { con
         });
       }
     }
-    out.push({ team, totalHelp: help, totalTickets: tix, members: rows.sort((a, b) => a.displayName.localeCompare(b.displayName)), alerts });
+    out.push({ team, totalHelp: help, totalTickets: tix, enoughData: help >= minEvents, members: rows.sort((a, b) => a.displayName.localeCompare(b.displayName)), alerts });
   }
   return out;
 }

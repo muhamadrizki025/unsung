@@ -6,7 +6,7 @@
  */
 import type { EngineContext, HelpEvent, IssueTimeline, TextItem } from '../types';
 import { assigneeAt } from '../normalize/jira';
-import { clamp01, hoursBetween, humanDuration, isQuestion, isSubstantive, isThanks, mentionsName, quote } from '../text';
+import { clamp01, hoursBetween, humanDuration, isMeToo, isQuestion, isSubstantive, isThanks, mentionsName, quote } from '../text';
 import { firstName, isBot, nameOf, withTeams } from './common';
 
 export interface BlockedInterval {
@@ -112,7 +112,7 @@ export function detectUnblocks(t: IssueTimeline, ctx: EngineContext): HelpEvent[
       if (!isPrimary && !ack) continue; // secondary helpers need the owner's word for it
       // Without the owner's word, the comment itself has to carry help: a status ping ("any ETA?"),
       // a "+1" or a social line is not what unblocked the issue.
-      if (!ack && (!isSubstantive(helpComment.text) || isQuestion(helpComment.text))) continue;
+      if (!ack && (!isSubstantive(helpComment.text) || isQuestion(helpComment.text) || isMeToo(helpComment.text))) continue;
       const hrs = hoursBetween(helpComment.createdAt, iv.end);
       let conf = isPrimary ? 0.55 : 0.45;
       if (isSubstantive(helpComment.text)) conf += 0.1;

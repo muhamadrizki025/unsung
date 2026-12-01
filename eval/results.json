@@ -5,16 +5,16 @@
   "bySignal": {
     "unblock": {
       "tp": 12,
-      "fp": 1,
+      "fp": 0,
       "fn": 2,
-      "precision": 0.923,
+      "precision": 1,
       "recall": 0.857
     },
     "answer": {
       "tp": 16,
-      "fp": 1,
+      "fp": 0,
       "fn": 4,
-      "precision": 0.941,
+      "precision": 1,
       "recall": 0.8
     },
     "doc-care": {
@@ -26,27 +26,28 @@
     },
     "newcomer": {
       "tp": 15,
-      "fp": 1,
+      "fp": 0,
       "fn": 2,
-      "precision": 0.938,
+      "precision": 1,
       "recall": 0.882
     },
     "cross-team": {
       "tp": 25,
-      "fp": 1,
+      "fp": 0,
       "fn": 4,
-      "precision": 0.962,
+      "precision": 1,
       "recall": 0.862
     },
     "all credits": {
       "tp": 35,
-      "fp": 2,
+      "fp": 0,
       "fn": 6,
-      "precision": 0.946,
+      "precision": 1,
       "recall": 0.854
     }
   },
-  "trapCasesWithAnyCredit": 2,
+  "trapCasesWithAnyCredit": 0,
+  "trapCredits": 0,
   "results": [
     {
       "id": "J1",
@@ -220,12 +221,8 @@
       "note": "TRAP: someone else says they are blocked too; the vendor fixed it.",
       "trap": true,
       "expected": [],
-      "predicted": [
-        "unblock:rina→sofia"
-      ],
-      "falsePositives": [
-        "unblock:rina→sofia"
-      ],
+      "predicted": [],
+      "falsePositives": [],
       "missed": []
     },
     {
@@ -536,12 +533,8 @@
       "note": "TRAP: question, then the asker is thanked for raising it (thanks flows the wrong way).",
       "trap": true,
       "expected": [],
-      "predicted": [
-        "answer:theo→rina"
-      ],
-      "falsePositives": [
-        "answer:theo→rina"
-      ],
+      "predicted": [],
+      "falsePositives": [],
       "missed": []
     },
     {

@@ -16,6 +16,7 @@ import {
   type Timeline,
 } from '../engine';
 import type { Products, Writer } from '../core/service';
+import { productsFromConfluenceProbe } from '../core/products';
 import type { JiraClient } from '../core/demoSeed';
 
 async function json<T>(res: { ok: boolean; status: number; json(): Promise<unknown>; text(): Promise<string> }, what: string): Promise<T> {
@@ -275,14 +276,14 @@ let productsCache: { at: number; value: Products } | undefined;
  */
 export async function detectProducts(): Promise<Products> {
   if (productsCache && Date.now() - productsCache.at < 10 * 60_000) return productsCache.value;
-  let confluence = false;
+  let value: Products;
   try {
     const res = await api.asApp().requestConfluence(route`/wiki/api/v2/spaces?limit=1`);
-    confluence = res.ok || res.status === 401 || res.status === 403;
+    value = productsFromConfluenceProbe(res.status);
   } catch {
-    confluence = false;
+    value = productsFromConfluenceProbe('error');
   }
-  productsCache = { at: Date.now(), value: { confluence } };
+  productsCache = { at: Date.now(), value };
   return productsCache.value;
 }
 

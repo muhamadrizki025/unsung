@@ -17,9 +17,12 @@ self-review, and everyone who wants to say thanks where the help happened.
 
 - Runs on Atlassian: **no external egress**, **no Forge LLM**. Detection is deterministic and tested.
 - Celebrate, don't surveil: no rankings, no "least helpful", opt-out, viewer-permission-aware receipts.
-- **Measured:** on 63 hand-labelled threads (28 of them traps), precision **0.95**, recall **0.85**
-  (Unblocked 0.92 / 0.86 · Answered 0.94 / 0.80 · Cared for docs 1.00 / 1.00). One rule was tightened
-  after the first run of this set (0.83 precision then), so treat 0.95 as in-sample. `npm run eval`, [docs/EVAL.md](docs/EVAL.md).
+- **Measured:** on a blind held-out set of 400 synthetic threads (written after every fix, run once),
+  precision **0.84**, recall **0.86**, and **38 false credits on 184 noise-only threads**
+  (Unblocked 0.93 / 0.89 · Answered 0.70 / 0.77 · Cared for docs 1.00 / 1.00). Answered is the weak
+  signal: polite "ok, thanks" after a non-answer still fools it, and every such credit carries its
+  quote and a one-click **Not help?**. Seeded generator, three splits with disjoint wording, a 63-case
+  hand set as a regression test, and the before/after of each fix: `npm run eval`, [docs/EVAL.md](docs/EVAL.md).
 
 ![Help map](docs/screenshots/home-desktop.png)
 
@@ -37,8 +40,8 @@ agent and MCP parts. Everything else works without Rovo.
 1. Open the installation link, choose your site, and approve the scopes (Jira, Confluence, Teamwork Graph read,
    and `manage:jira-project`, used only by the optional demo project).
 2. In Jira, open **Apps → Unsung**. A three-step welcome explains what Unsung finds, the receipts, and the privacy promise.
-3. **See it instantly:** click **Explore with sample data**. A clearly labelled dataset (8 fictional people,
-   3 teams, ~2 sprints of Jira issues and Confluence pages) is pushed **through the same detection engine**
+3. **See it instantly:** click **Explore with sample data**. A clearly labelled dataset (9 fictional people,
+   4 teams incl. Support and People Ops, ~2 sprints of Jira issues and Confluence pages) is pushed **through the same detection engine**
    as live data and kept separate from it.
 4. Explore:
    - **Help map**: the "tickets vs help" reveal, the animated who-helps-whom graph, and per-person receipts.
@@ -122,8 +125,8 @@ feedback that survives rescans.
 
 ```bash
 npm install && npm --prefix static/main install
-npm test                       # vitest: engine, sample data, service, dispatcher, Rovo actions, demo seeder, teams, scans, eval floor (176 tests)
-npm run eval                   # precision/recall per signal on 63 labelled cases (eval/cases.ts)
+npm test                       # vitest: engine, sample data, service, dispatcher, Rovo actions, demo seeder, teams, scans, eval floors (220 tests)
+npm run eval                   # precision/recall per signal: 63 hand cases + 3 × 400 seeded synthetic threads (eval/)
 npm run typecheck              # backend + UI
 npm run build:ui               # static/main/dist (what Forge serves)
 node scripts/validate-manifest.cjs   # same validator forge lint/deploy uses, offline

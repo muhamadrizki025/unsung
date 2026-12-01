@@ -8,6 +8,7 @@
  *   empty=1        fresh install, no data          low=1        a few live events only
  *   storage=fail   Forge SQL down → read-only sample preview
  *   confluence=0   Jira-only site                  welcome=1    first-run welcome card
+ *   confluence=403 site has Confluence, app installed on Jira only
  *   admin=0        non-admin viewer                seedcreate=0 seeder may not create projects
  *   theme=dark     tab=me|balance|privacy          latency=ms
  */
@@ -30,7 +31,12 @@ const writer: Writer = {
   },
 };
 const viewer = { accountId: '712020:harness-viewer', isAdmin: params.get('admin') !== '0' };
-const products = async () => ({ confluence: params.get('confluence') !== '0' });
+const products = async () =>
+  params.get('confluence') === '0'
+    ? { confluence: false, confluenceState: 'absent' as const }
+    : params.get('confluence') === '403'
+      ? { confluence: false, confluenceState: 'not-installed' as const }
+      : { confluence: true, confluenceState: 'on' as const };
 
 // A fake Jira for the "Seed demo project" flow: slowed down a little so progress is visible.
 const fakeJira = new FakeJira({ canCreateProject: params.get('seedcreate') !== '0', existingProjects: ['OPS'], startAt: Date.now() - 3 * 3_600_000 });

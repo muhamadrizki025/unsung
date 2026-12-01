@@ -1,0 +1,155 @@
+{
+  "dev": {
+    "cases": 400,
+    "positives": 211,
+    "traps": 189,
+    "bySignal": {
+      "unblock": {
+        "tp": 86,
+        "fp": 0,
+        "fn": 17,
+        "precision": 1,
+        "recall": 0.835
+      },
+      "answer": {
+        "tp": 77,
+        "fp": 0,
+        "fn": 15,
+        "precision": 1,
+        "recall": 0.837
+      },
+      "doc-care": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      "newcomer": {
+        "tp": 51,
+        "fp": 0,
+        "fn": 10,
+        "precision": 1,
+        "recall": 0.836
+      },
+      "cross-team": {
+        "tp": 184,
+        "fp": 0,
+        "fn": 30,
+        "precision": 1,
+        "recall": 0.86
+      },
+      "all credits": {
+        "tp": 191,
+        "fp": 0,
+        "fn": 32,
+        "precision": 1,
+        "recall": 0.857
+      }
+    },
+    "trapCasesWithAnyCredit": 0,
+    "trapCredits": 0
+  },
+  "heldout": {
+    "cases": 400,
+    "positives": 203,
+    "traps": 197,
+    "bySignal": {
+      "unblock": {
+        "tp": 90,
+        "fp": 0,
+        "fn": 11,
+        "precision": 1,
+        "recall": 0.891
+      },
+      "answer": {
+        "tp": 73,
+        "fp": 0,
+        "fn": 17,
+        "precision": 1,
+        "recall": 0.811
+      },
+      "doc-care": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      "newcomer": {
+        "tp": 45,
+        "fp": 0,
+        "fn": 11,
+        "precision": 1,
+        "recall": 0.804
+      },
+      "cross-team": {
+        "tp": 178,
+        "fp": 0,
+        "fn": 28,
+        "precision": 1,
+        "recall": 0.864
+      },
+      "all credits": {
+        "tp": 191,
+        "fp": 0,
+        "fn": 28,
+        "precision": 1,
+        "recall": 0.872
+      }
+    },
+    "trapCasesWithAnyCredit": 0,
+    "trapCredits": 0
+  },
+  "heldoutB": {
+    "cases": 400,
+    "positives": 216,
+    "traps": 184,
+    "bySignal": {
+      "unblock": {
+        "tp": 83,
+        "fp": 6,
+        "fn": 10,
+        "precision": 0.933,
+        "recall": 0.892
+      },
+      "answer": {
+        "tp": 76,
+        "fp": 32,
+        "fn": 23,
+        "precision": 0.704,
+        "recall": 0.768
+      },
+      "doc-care": {
+        "tp": 38,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      "newcomer": {
+        "tp": 53,
+        "fp": 16,
+        "fn": 13,
+        "precision": 0.768,
+        "recall": 0.803
+      },
+      "cross-team": {
+        "tp": 184,
+        "fp": 35,
+        "fn": 29,
+        "precision": 0.84,
+        "recall": 0.864
+      },
+      "all credits": {
+        "tp": 197,
+        "fp": 38,
+        "fn": 33,
+        "precision": 0.838,
+        "recall": 0.857
+      }
+    },
+    "trapCasesWithAnyCredit": 38,
+    "trapCredits": 38
+  }
+}

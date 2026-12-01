@@ -158,7 +158,7 @@ export function MyUnsung({ window, boot, toast }: { window: WindowKey; boot: Boo
             </div>
             <DraftDoc draft={data.draft} />
             <p className="u-subtlest" style={{ fontSize: 12, margin: 0 }}>
-              {boot.products.confluence ? '' : 'Confluence isn’t on this site, so copy the markdown into your review tool. '}
+              {boot.products.confluence ? '' : boot.products.confluenceState === 'not-installed' ? 'Unsung isn’t installed on this site’s Confluence yet, so copy the markdown into your review tool. ' : 'Confluence isn’t on this site, so copy the markdown into your review tool. '}
               Want it in your own voice? Ask the Unsung agent in Rovo: “Polish my self-review draft”. It can only cite these receipts.
             </p>
           </section>

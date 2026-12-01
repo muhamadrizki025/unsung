@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { isSampleUrl } from '../../../../src/engine/sampleSite';
 import type { HelpEvent, Person } from '../api';
 import { ConfidenceDots, KindIcon, KIND_LABEL, firstName, relTime } from './ui';
@@ -9,14 +10,18 @@ export function Receipt({
   names,
   onNotHelp,
   compact,
+  dense,
   style,
 }: {
   event: HelpEvent;
   names: Map<string, string>;
   onNotHelp?: (e: HelpEvent) => void;
   compact?: boolean;
+  /** Dense list mode: one help quote, facts behind “Why it counted”. */
+  dense?: boolean;
   style?: React.CSSProperties;
 }) {
+  const [open, setOpen] = useState(false);
   const name = (id: string) => firstName(names.get(id) ?? 'Someone');
   if (event.redacted) {
     return (
@@ -34,9 +39,10 @@ export function Receipt({
     );
   }
   const where = event.sourceType === 'jira' ? event.sourceKey : event.sourceTitle;
-  const quotes = compact ? event.receipt.quotes.filter((q) => q.role !== 'context') : event.receipt.quotes;
+  const short = dense && !open;
+  const quotes = short ? event.receipt.quotes.filter((q) => q.role === 'help').slice(0, 1) : compact ? event.receipt.quotes.filter((q) => q.role !== 'context') : event.receipt.quotes;
   return (
-    <article className="u-receipt" style={style} aria-label={event.receipt.headline}>
+    <article className={`u-receipt${short ? ' dense' : ''}`} style={style} aria-label={event.receipt.headline}>
       <div className="u-receipt-top">
         <span className="u-receipt-icon" title={KIND_LABEL[event.kind]}>
           <KindIcon kind={event.kind} />
@@ -58,11 +64,13 @@ export function Receipt({
           </div>
         ))}
       </div>
-      <ul className="u-facts" aria-label="Why this counted">
-        {event.receipt.facts.map((f, i) => (
-          <li key={i}>{f}</li>
-        ))}
-      </ul>
+      {short ? null : (
+        <ul className="u-facts" aria-label="Why this counted">
+          {event.receipt.facts.map((f, i) => (
+            <li key={i}>{f}</li>
+          ))}
+        </ul>
+      )}
       <div className="u-receipt-foot">
         {event.url && isSampleUrl(event.url) ? (
           <span className="u-chip sample-link" title="Sample data: this receipt points to a fictional site, so there is nothing to open.">
@@ -76,6 +84,11 @@ export function Receipt({
         {event.tags.includes('cross-team') ? <span className="u-chip glow">Cross-team</span> : null}
         {event.tags.includes('newcomer') ? <span className="u-chip">Helped a new joiner</span> : null}
         <span className="u-spacer" />
+        {dense ? (
+          <button type="button" className="u-btn link sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? 'Less' : 'Why it counted'}
+          </button>
+        ) : null}
         <ConfidenceDots value={event.confidence} />
         {onNotHelp ? (
           <button type="button" className="u-btn link sm" onClick={() => onNotHelp(event)} aria-label={`Mark “${event.receipt.headline}” as not help`}>

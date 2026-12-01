@@ -43,6 +43,8 @@ const shots = [
   { name: 'storage-fallback-desktop', q: 'storage=fail', w: 1440, h: 900 },
   { name: 'jira-only-admin', q: 'module=unsung-admin&confluence=0', w: 1440, h: 900 },
   { name: 'jira-only-me', q: 'tab=me&confluence=0', w: 1440, h: 900 },
+  { name: 'confluence-not-installed-admin', q: 'module=unsung-admin&confluence=403', w: 1440, h: 900 },
+  { name: 'home-compact-desktop', q: '', w: 1440, h: 900, act: 'dense' },
   { name: 'seed-confirm-dialog', q: 'module=unsung-admin&empty=1', w: 1440, h: 900, act: 'seed-confirm' },
   { name: 'seed-needs-project', q: 'module=unsung-admin&empty=1&seedcreate=0', w: 1440, h: 900, act: 'seed-run' },
   { name: 'seeded-live-desktop', q: 'empty=1', w: 1440, h: 900, act: 'seed-home' },
@@ -62,6 +64,10 @@ for (const s of shots.filter((x) => !filter || x.name.includes(filter))) {
   if (s.act === 'thank') {
     await page.getByRole('button', { name: /^Thank Priya/ }).click();
     await page.getByLabel(/personal note/i).fill('Retries are clean in staging now.');
+    await page.waitForTimeout(600);
+  }
+  if (s.act === 'dense') {
+    await page.getByRole('button', { name: 'Compact' }).click();
     await page.waitForTimeout(600);
   }
   if (s.act === 'seed-confirm' || s.act === 'seed-run') {
@@ -100,7 +106,12 @@ for (const s of shots.filter((x) => !filter || x.name.includes(filter))) {
 }
 await browser.close();
 server.close();
-if (!filter) fs.writeFileSync(path.join(root, 'docs', 'a11y-report.json'), JSON.stringify({ generatedBy: 'scripts/screenshot.mjs (axe-core)', shots: a11y }, null, 2));
+// A filtered run merges its shots into the existing report, so the full set can be shot in batches.
+const reportFile = path.join(root, 'docs', 'a11y-report.json');
+const prior = filter && fs.existsSync(reportFile) ? JSON.parse(fs.readFileSync(reportFile, 'utf8')).shots ?? {} : {};
+const known = new Set(shots.map((x) => x.name));
+const merged = Object.fromEntries(Object.entries({ ...prior, ...a11y }).filter(([k]) => known.has(k)).sort(([a], [b]) => a.localeCompare(b)));
+fs.writeFileSync(reportFile, JSON.stringify({ generatedBy: 'scripts/screenshot.mjs (axe-core)', shots: merged }, null, 2));
 if (errors.length) {
   console.log('ISSUES:\n' + errors.join('\n'));
   process.exitCode = 1;

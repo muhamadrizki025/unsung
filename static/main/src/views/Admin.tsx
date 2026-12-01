@@ -11,7 +11,7 @@ const textList = (s: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-function ScanCard({ toast, sampleMode, confluence, onChange }: { toast: (m: string) => void; sampleMode: boolean; confluence: boolean; onChange: () => void }) {
+function ScanCard({ toast, sampleMode, confluence, confluenceNotInstalled, onChange }: { toast: (m: string) => void; sampleMode: boolean; confluence: boolean; confluenceNotInstalled?: boolean; onChange: () => void }) {
   const status = useAsync(() => api.scanStatus(), []);
   const [busy, setBusy] = useState<string>();
   const s: ScanStatus | undefined = status.data;
@@ -48,8 +48,12 @@ function ScanCard({ toast, sampleMode, confluence, onChange }: { toast: (m: stri
       </p>
       {!confluence ? (
         <p className="u-banner" style={{ margin: 0 }} role="note">
-          <strong>Jira only.</strong>
-          <span>Confluence isn’t on this site, so doc-care signals and Confluence self-review drafts are off. They switch on by themselves once Confluence is added.</span>
+          <strong>{confluenceNotInstalled ? 'Confluence: app not installed.' : 'Jira only.'}</strong>
+          <span>
+            {confluenceNotInstalled
+              ? 'This site has Confluence, but Unsung was installed on Jira only, so it can’t read pages: doc-care signals and Confluence self-review drafts are off. Install Unsung on this site’s Confluence too and they switch on by themselves.'
+              : 'Confluence isn’t on this site, so doc-care signals and Confluence self-review drafts are off. They switch on by themselves once Confluence is added.'}
+          </span>
         </p>
       ) : null}
       <div className="u-row" style={{ flexWrap: 'wrap' }}>
@@ -207,7 +211,7 @@ export function Admin({ toast }: { toast: (m: string) => void }) {
   };
   return (
     <div className="u-stack" style={{ maxWidth: 1000 }}>
-      <ScanCard toast={toast} sampleMode={s.sampleMode} confluence={confluence} onChange={reload} />
+      <ScanCard toast={toast} sampleMode={s.sampleMode} confluence={confluence} confluenceNotInstalled={boot.data?.products.confluenceState === 'not-installed'} onChange={reload} />
 
       <TeamsCard toast={toast} sampleMode={s.sampleMode} queryKey={s.twgTeamsQueryKey} onQueryKey={(k) => set({ twgTeamsQueryKey: k })} />
 

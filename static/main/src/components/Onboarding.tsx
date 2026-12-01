@@ -18,7 +18,7 @@ export function WelcomeCard({ boot, onDismiss, actions }: { boot: Bootstrap; onD
       body: boot.products.confluence ? (
         <>Unblocking a teammate, answering someone else’s question and improving a page you don’t own, read from Jira comments, status changes, blocker links and Confluence edits.</>
       ) : (
-        <>Unblocking a teammate and answering someone else’s question, read from Jira comments, status changes and blocker links. Add Confluence later and page improvements count too.</>
+        <>Unblocking a teammate and answering someone else’s question, read from Jira comments, status changes and blocker links. {confluenceNotInstalled(boot.products) ? 'Install Unsung on this site’s Confluence too' : 'Add Confluence later'} and page improvements count too.</>
       ),
     },
     {
@@ -92,10 +92,15 @@ export function LowDataBanner({ count, actions }: { count: number; actions?: Rea
   );
 }
 
-export function JiraOnlyNote() {
+/** True when the site has Confluence but Unsung was installed on Jira only. */
+export const confluenceNotInstalled = (p: Bootstrap['products']): boolean => p.confluenceState === 'not-installed';
+
+export function JiraOnlyNote({ products }: { products: Bootstrap['products'] }) {
   return (
     <p className="u-subtlest u-jira-only" style={{ margin: 0, fontSize: 12 }}>
-      Running on Jira only: Confluence isn’t on this site, so page improvements and Confluence drafts are off. Everything else works.
+      {confluenceNotInstalled(products)
+        ? 'Running on Jira only: this site has Confluence, but Unsung isn’t installed there yet, so page improvements and Confluence drafts are off. An admin can switch them on by installing Unsung on Confluence too. Everything else works.'
+        : 'Running on Jira only: Confluence isn’t on this site, so page improvements and Confluence drafts are off. Everything else works.'}
     </p>
   );
 }

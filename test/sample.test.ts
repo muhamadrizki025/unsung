@@ -7,9 +7,9 @@ const s = scanSample(anchor);
 const keys = new Set(s.events.map((e) => e.sourceKey));
 
 describe('sample dataset through the real engine', () => {
-  it('has 8 personas on 3 teams', () => {
-    expect(Object.keys(PERSONAS)).toHaveLength(8);
-    expect(new Set(Object.values(s.teams))).toEqual(new Set(['Payments', 'Platform', 'Customer Care']));
+  it('has 9 personas on 4 teams', () => {
+    expect(Object.keys(PERSONAS)).toHaveLength(9);
+    expect(new Set(Object.values(s.teams))).toEqual(new Set(['Payments', 'Platform', 'Customer Care', 'People Ops']));
   });
 
   it('finds every kind of signal', () => {
@@ -51,5 +51,20 @@ describe('sample dataset through the real engine', () => {
   it('respects opt-out in sample mode too', () => {
     const opted = scanSample(anchor, [PERSONAS.priya.id]);
     expect(opted.events.some((e) => e.helperId === PERSONAS.priya.id || e.helpedId === PERSONAS.priya.id)).toBe(false);
+  });
+});
+
+describe('business-team personas', () => {
+  it('People Ops helps and is helped, across teams, with receipts', () => {
+    const ev = s.events;
+    const sari = PERSONAS.sari.id;
+    const given = ev.filter((e) => e.helperId === sari);
+    const got = ev.filter((e) => e.helpedId === sari);
+    expect(given.map((e) => [e.kind, e.sourceKey])).toEqual([['answer', 'SUP-53']]);
+    expect(given[0].tags).toEqual(expect.arrayContaining(['cross-team', 'newcomer']));
+    expect(got.map((e) => [e.kind, e.sourceKey, e.helperId]).sort()).toEqual([
+      ['answer', 'PEOPLE-34', PERSONAS.grace.id],
+      ['unblock', 'PEOPLE-31', PERSONAS.bayu.id],
+    ]);
   });
 });
